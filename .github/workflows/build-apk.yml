@@ -41,8 +41,9 @@ jobs:
           cat <<'EOF' > package.json
           {
             "name": "mecha-schach-mobile",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "private": true,
+            "author": "KOV4",
             "dependencies": {
               "@capacitor/core": "^8.0.0",
               "@capacitor/android": "^8.0.0"
@@ -68,6 +69,129 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add android
           npx cap sync android
+
+      - name: App-Icon generieren & einbinden
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin
+
+          mkdir -p icon-work
+          python3 - <<'PY'
+          from pathlib import Path
+
+          out = Path("icon-work")
+
+          BG_CONTENT = """
+            <defs>
+              <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0f233b"/>
+                <stop offset="55%" stop-color="#08111e"/>
+                <stop offset="100%" stop-color="#050910"/>
+              </linearGradient>
+              <radialGradient id="cyanGlow" cx="50%" cy="40%" r="55%">
+                <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.30"/>
+                <stop offset="100%" stop-color="#00d4ff" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="goldGlow" cx="50%" cy="92%" r="48%">
+                <stop offset="0%" stop-color="#f5b942" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#f5b942" stop-opacity="0"/>
+              </radialGradient>
+              <pattern id="cb" width="128" height="128" patternUnits="userSpaceOnUse">
+                <rect x="0" y="0" width="64" height="64" fill="#38bdf8" fill-opacity="0.05"/>
+                <rect x="64" y="64" width="64" height="64" fill="#38bdf8" fill-opacity="0.05"/>
+              </pattern>
+            </defs>
+            <rect width="512" height="512" fill="url(#bgGrad)"/>
+            <rect width="512" height="512" fill="url(#cb)"/>
+            <rect width="512" height="512" fill="url(#cyanGlow)"/>
+            <rect width="512" height="512" fill="url(#goldGlow)"/>
+            <circle cx="256" cy="256" r="204" fill="none" stroke="#38bdf8" stroke-opacity="0.14" stroke-width="2.5" stroke-dasharray="16 12"/>
+          """
+
+          EMBLEM = """
+            <defs>
+              <linearGradient id="hexGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#132944"/>
+                <stop offset="100%" stop-color="#070d16"/>
+              </linearGradient>
+              <linearGradient id="armorGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0e5b8a"/>
+                <stop offset="100%" stop-color="#082840"/>
+              </linearGradient>
+              <linearGradient id="crownGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+              </linearGradient>
+              <linearGradient id="hpGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#86efac"/>
+                <stop offset="100%" stop-color="#16a34a"/>
+              </linearGradient>
+            </defs>
+            <polygon points="256,74 414,165 414,347 256,438 98,347 98,165" fill="url(#hexGrad)" stroke="#38bdf8" stroke-width="9" stroke-linejoin="round"/>
+            <polygon points="256,90 400,173 400,339 256,422 112,339 112,173" fill="none" stroke="#00d4ff" stroke-opacity="0.28" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M126,181 A150,150 0 0,1 160,141 M172,132 A150,150 0 0,1 220,111 M235,108 A150,150 0 0,1 277,108 M292,111 A150,150 0 0,1 340,132 M352,141 A150,150 0 0,1 386,181" fill="none" stroke="#00d4ff" stroke-opacity="0.30" stroke-width="20" stroke-linecap="round"/>
+            <path d="M126,181 A150,150 0 0,1 160,141 M172,132 A150,150 0 0,1 220,111 M235,108 A150,150 0 0,1 277,108 M292,111 A150,150 0 0,1 340,132 M352,141 A150,150 0 0,1 386,181" fill="none" stroke="#38bdf8" stroke-width="11" stroke-linecap="round"/>
+            <rect x="242" y="124" width="28" height="72" rx="5" fill="url(#crownGrad)" stroke="#78350f" stroke-width="2.5"/>
+            <rect x="218" y="146" width="76" height="26" rx="5" fill="url(#crownGrad)" stroke="#78350f" stroke-width="2.5"/>
+            <polygon points="154,234 198,200 222,208 206,304 148,292" fill="#0d3556" stroke="#38bdf8" stroke-width="6.5" stroke-linejoin="round"/>
+            <polygon points="358,234 314,200 290,208 306,304 364,292" fill="#0d3556" stroke="#38bdf8" stroke-width="6.5" stroke-linejoin="round"/>
+            <polygon points="184,218 214,190 298,190 328,218 338,320 294,352 218,352 174,320" fill="url(#armorGrad)" stroke="#38bdf8" stroke-width="7.5" stroke-linejoin="round"/>
+            <polygon points="204,228 224,208 288,208 308,228 314,312 284,334 228,334 198,312" fill="#0f4c75" fill-opacity="0.88"/>
+            <polygon points="206,246 306,246 298,284 214,284" fill="#040911" stroke="#00d4ff" stroke-width="4" stroke-linejoin="round"/>
+            <rect x="214" y="252" width="84" height="26" rx="9" fill="#00d4ff" fill-opacity="0.38"/>
+            <rect x="220" y="258" width="72" height="14" rx="5" fill="#e0f2fe"/>
+            <polygon points="256,296 274,312 256,326 238,312" fill="#f5b942" stroke="#fef08a" stroke-width="3"/>
+            <rect x="174" y="358" width="164" height="36" rx="8" fill="#091524" stroke="#38bdf8" stroke-width="5.5"/>
+            <rect x="184" y="367" width="24" height="18" rx="3" fill="url(#hpGrad)"/>
+            <rect x="214" y="367" width="24" height="18" rx="3" fill="url(#hpGrad)"/>
+            <rect x="244" y="367" width="24" height="18" rx="3" fill="url(#hpGrad)"/>
+            <rect x="274" y="367" width="24" height="18" rx="3" fill="url(#hpGrad)"/>
+            <rect x="304" y="367" width="24" height="18" rx="3" fill="url(#hpGrad)"/>
+          """
+
+          wrap = lambda body: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{body}</svg>'
+
+          (out / "icon-bg.svg").write_text(wrap(BG_CONTENT), encoding="utf-8")
+          (out / "icon-fg.svg").write_text(wrap(f'<g transform="translate(256 256) scale(0.76) translate(-256 -256)">{EMBLEM}</g>'), encoding="utf-8")
+          (out / "icon-full.svg").write_text(wrap(BG_CONTENT + f'<g transform="translate(256 256) scale(0.88) translate(-256 -256)">{EMBLEM}</g>'), encoding="utf-8")
+          (out / "icon-round.svg").write_text(
+              wrap(f'<defs><clipPath id="rc"><circle cx="256" cy="256" r="256"/></clipPath></defs><g clip-path="url(#rc)">{BG_CONTENT}<g transform="translate(256 256) scale(0.84) translate(-256 -256)">{EMBLEM}</g></g>'),
+              encoding="utf-8",
+          )
+          PY
+
+          RES="android/app/src/main/res"
+          rm -f "$RES/drawable/ic_launcher_foreground.xml" \
+                "$RES/drawable-v24/ic_launcher_foreground.xml" \
+                "$RES/drawable/ic_launcher_background.xml"
+
+          mkdir -p "$RES/values" "$RES/mipmap-anydpi-v26"
+          cat <<'EOF' > "$RES/values/ic_launcher_background.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#06090f</color>
+          </resources>
+          EOF
+
+          cat <<'EOF' > "$RES/mipmap-anydpi-v26/ic_launcher.xml"
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@mipmap/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+
+          cp "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
+
+          for spec in "mdpi:48:108" "hdpi:72:162" "xhdpi:96:216" "xxhdpi:144:324" "xxxhdpi:192:432"; do
+            IFS=':' read -r dens leg fg <<< "$spec"
+            mkdir -p "$RES/mipmap-$dens"
+            rsvg-convert -w "$leg" -h "$leg" -o "$RES/mipmap-$dens/ic_launcher.png" icon-work/icon-full.svg
+            rsvg-convert -w "$leg" -h "$leg" -o "$RES/mipmap-$dens/ic_launcher_round.png" icon-work/icon-round.svg
+            rsvg-convert -w "$fg"  -h "$fg"  -o "$RES/mipmap-$dens/ic_launcher_foreground.png" icon-work/icon-fg.svg
+            rsvg-convert -w "$fg"  -h "$fg"  -o "$RES/mipmap-$dens/ic_launcher_background.png" icon-work/icon-bg.svg
+          done
+          echo "Alle Android-Icons (mdpi bis xxxhdpi + adaptive) erfolgreich generiert."
 
       - name: Hochformat (9:16) sperren
         run: |
