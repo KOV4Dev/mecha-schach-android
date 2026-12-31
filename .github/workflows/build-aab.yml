@@ -59,6 +59,7 @@ jobs:
         run: |
           mkdir -p android-app/android/app
           echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > android-app/android/app/release.jks
+          ls -lh android-app/android/app/release.jks
 
       - name: Build Signed App Bundle (.aab)
         working-directory: android-app/android
@@ -69,7 +70,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease \
-            -Pandroid.injected.signing.store.file=app/release.jks \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/android-app/android/app/release.jks" \
             -Pandroid.injected.signing.store.password="$STORE_PASS" \
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASS"
