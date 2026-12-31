@@ -7,7 +7,9 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>MECHA-SCHACH Mobile</title>
+<meta name="author" content="KOV4" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230d1d33'/%3E%3Cstop offset='1' stop-color='%23050910'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='96' fill='url(%23g)'/%3E%3Cpolygon points='256,74 414,165 414,347 256,438 98,347 98,165' fill='%230a1829' stroke='%2338bdf8' stroke-width='12' stroke-linejoin='round'/%3E%3Cpath d='M126,181 A150,150 0 0,1 160,141 M172,132 A150,150 0 0,1 220,111 M235,108 A150,150 0 0,1 277,108 M292,111 A150,150 0 0,1 340,132 M352,141 A150,150 0 0,1 386,181' fill='none' stroke='%2338bdf8' stroke-width='14' stroke-linecap='round'/%3E%3Crect x='242' y='124' width='28' height='72' rx='5' fill='%23f5b942'/%3E%3Crect x='218' y='146' width='76' height='26' rx='5' fill='%23fde68a'/%3E%3Cpolygon points='184,218 214,190 298,190 328,218 338,320 294,352 218,352 174,320' fill='%230c4a6e' stroke='%2338bdf8' stroke-width='10' stroke-linejoin='round'/%3E%3Crect x='218' y='254' width='76' height='20' rx='6' fill='%23e0f2fe'/%3E%3Crect x='174' y='358' width='164' height='36' rx='8' fill='%23091524' stroke='%2338bdf8' stroke-width='8'/%3E%3Crect x='186' y='368' width='22' height='16' rx='3' fill='%234ade80'/%3E%3Crect x='215' y='368' width='22' height='16' rx='3' fill='%234ade80'/%3E%3Crect x='244' y='368' width='22' height='16' rx='3' fill='%234ade80'/%3E%3Crect x='273' y='368' width='22' height='16' rx='3' fill='%234ade80'/%3E%3Crect x='302' y='368' width='22' height='16' rx='3' fill='%234ade80'/%3E%3C/svg%3E" />
+<title>MECHA-SCHACH Mobile — by KOV4</title>
 <style>
   :root {
     --bg-0: #06090f;
@@ -251,7 +253,7 @@
   }
   .board-frame {
     position: relative;
-    padding: 3px;
+    padding: 3px 3px 2px 3px;
     border-radius: 10px;
     background: linear-gradient(155deg, rgba(44,64,92,0.92), rgba(10,16,26,0.98));
     border: 1px solid var(--border-hi);
@@ -265,12 +267,29 @@
 
   .board-wrap {
     position: relative;
-    --board-size: min(calc(100vw - 18px), calc(100dvh - 306px - var(--safe-top) - var(--safe-bot)), 476px);
+    --board-size: min(calc(100vw - 18px), calc(100dvh - 320px - var(--safe-top) - var(--safe-bot)), 476px);
     width: var(--board-size);
     height: var(--board-size);
     border-radius: 6px;
     overflow: hidden;
   }
+  .board-bezel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 5px 1px;
+    font-size: 0.5rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: rgba(142, 163, 190, 0.72);
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+  .board-bezel .dev-mark {
+    color: rgba(56, 189, 248, 0.85);
+    letter-spacing: 0.12em;
+  }
+
   .board {
     width: 100%;
     height: 100%;
@@ -756,6 +775,45 @@
     overflow-y: auto;
   }
 
+  /* ===== DEV CREDIT / EMBLEM ===== */
+  .title-emblem {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 8px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    box-shadow: 0 0 24px rgba(0, 212, 255, 0.28), 0 8px 22px rgba(0, 0, 0, 0.65);
+  }
+  .title-emblem svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .dev-credit {
+    margin-top: 10px;
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .dev-credit strong {
+    color: #38bdf8;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+  }
+  .dock-credit {
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: rgba(142, 163, 190, 0.72);
+    text-align: center;
+    padding-top: 2px;
+  }
+  .dock-credit strong { color: #38bdf8; }
+
   /* ===== OVERLAYS ===== */
   .overlay {
     position: fixed;
@@ -912,6 +970,10 @@
         <div id="board" class="board"></div>
         <canvas id="fxCanvas"></canvas>
       </div>
+      <div class="board-bezel">
+        <span>MECHA-SCHACH</span>
+        <span class="dev-mark">DEV // KOV4</span>
+      </div>
     </div>
   </section>
 
@@ -936,6 +998,52 @@
 <!-- ===== TITLE OVERLAY ===== -->
 <div id="titleOverlay" class="overlay">
   <div class="modal-card" style="text-align:center">
+    <div class="title-emblem" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="ic_bgGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0f233b"/>
+            <stop offset="100%" stop-color="#050910"/>
+          </linearGradient>
+          <radialGradient id="ic_cyanGlow" cx="50%" cy="42%" r="55%">
+            <stop offset="0%" stop-color="#00d4ff" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#00d4ff" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="ic_hexGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#132944"/>
+            <stop offset="100%" stop-color="#070d16"/>
+          </linearGradient>
+          <linearGradient id="ic_armorGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0e5b8a"/>
+            <stop offset="100%" stop-color="#082840"/>
+          </linearGradient>
+          <linearGradient id="ic_crownGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="100%" stop-color="#f59e0b"/>
+          </linearGradient>
+        </defs>
+        <rect width="512" height="512" fill="url(#ic_bgGrad)"/>
+        <rect width="512" height="512" fill="url(#ic_cyanGlow)"/>
+        <g transform="translate(256 256) scale(0.88) translate(-256 -256)">
+          <polygon points="256,74 414,165 414,347 256,438 98,347 98,165" fill="url(#ic_hexGrad)" stroke="#38bdf8" stroke-width="10" stroke-linejoin="round"/>
+          <path d="M126,181 A150,150 0 0,1 160,141 M172,132 A150,150 0 0,1 220,111 M235,108 A150,150 0 0,1 277,108 M292,111 A150,150 0 0,1 340,132 M352,141 A150,150 0 0,1 386,181" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linecap="round"/>
+          <rect x="242" y="124" width="28" height="72" rx="5" fill="url(#ic_crownGrad)"/>
+          <rect x="218" y="146" width="76" height="26" rx="5" fill="url(#ic_crownGrad)"/>
+          <polygon points="154,234 198,200 222,208 206,304 148,292" fill="#0d3556" stroke="#38bdf8" stroke-width="7" stroke-linejoin="round"/>
+          <polygon points="358,234 314,200 290,208 306,304 364,292" fill="#0d3556" stroke="#38bdf8" stroke-width="7" stroke-linejoin="round"/>
+          <polygon points="184,218 214,190 298,190 328,218 338,320 294,352 218,352 174,320" fill="url(#ic_armorGrad)" stroke="#38bdf8" stroke-width="8" stroke-linejoin="round"/>
+          <polygon points="206,246 306,246 298,284 214,284" fill="#040911" stroke="#00d4ff" stroke-width="4" stroke-linejoin="round"/>
+          <rect x="220" y="258" width="72" height="14" rx="5" fill="#e0f2fe"/>
+          <polygon points="256,296 274,312 256,326 238,312" fill="#f5b942" stroke="#fef08a" stroke-width="3"/>
+          <rect x="174" y="358" width="164" height="36" rx="8" fill="#091524" stroke="#38bdf8" stroke-width="6"/>
+          <rect x="184" y="367" width="24" height="18" rx="3" fill="#4ade80"/>
+          <rect x="214" y="367" width="24" height="18" rx="3" fill="#4ade80"/>
+          <rect x="244" y="367" width="24" height="18" rx="3" fill="#4ade80"/>
+          <rect x="274" y="367" width="24" height="18" rx="3" fill="#4ade80"/>
+          <rect x="304" y="367" width="24" height="18" rx="3" fill="#4ade80"/>
+        </g>
+      </svg>
+    </div>
     <div style="font-size:0.65rem;font-weight:800;letter-spacing:0.2em;color:#38bdf8;margin-bottom:4px">MOBILE 9:16 // TAKTISCHES PROTOKOLL</div>
     <h1 class="title-logo">MECHA-SCHACH</h1>
     <p style="font-size:0.76rem;color:#94a3b8;margin:6px 0 0">Segmentierte HP/Schild-Balken, 18 Klassen-Techs &amp; Commander-Schläge — optimiert für Einhand-Bedienung.</p>
@@ -970,6 +1078,7 @@
     </div>
 
     <button id="btnStartGame" class="btn-play">GEFECHT STARTEN</button>
+    <div class="dev-credit">DEVELOPED BY <strong>KOV4</strong> · v1.1</div>
   </div>
 </div>
 
@@ -1003,6 +1112,7 @@
         <strong style="color:#4ade80">GOLD &amp; LEVEL:</strong> <strong>d4/e4/d5/e5</strong> bringen +10G &amp; +1 XP. L2 (3 XP): +1 Max-HP · L3 (7 XP): +1 Max-HP &amp; +1 DMG. Jede weitere Tech derselben Klasse kostet +25G mehr.
       </div>
     </div>
+    <div class="dev-credit">Design &amp; Entwicklung: <strong>KOV4</strong> · MECHA-SCHACH v1.1</div>
   </div>
 </div>
 
@@ -1019,6 +1129,7 @@
         <button id="btnEndMenu" class="opt-btn" style="min-height:40px">HAUPTMENÜ</button>
       </div>
     </div>
+    <div class="dev-credit">MECHA-SCHACH · BY <strong>KOV4</strong></div>
   </div>
 </div>
 
@@ -2655,6 +2766,11 @@
         `<div style="color:${item.color}"><span style="color:#64748b">[R${item.rd}]</span> ${item.text}</div>`
       ).join('');
       body.appendChild(logEl);
+
+      const credit = document.createElement('div');
+      credit.className = 'dock-credit';
+      credit.innerHTML = 'MECHA-SCHACH v1.1 · DEV: <strong>KOV4</strong>';
+      body.appendChild(credit);
     }
   }
 
