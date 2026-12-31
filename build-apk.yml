@@ -1,0 +1,116 @@
+name: MECHA-SCHACH Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Repository laden
+        uses: actions/checkout@v4
+
+      - name: Node.js 22 einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Java 21 (JDK) einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Web-App vorbereiten
+        run: |
+          mkdir -p www
+          if [ -f "index.html" ]; then
+            cp index.html www/index.html
+          elif [ -f "mecha-schach-mobile.html" ]; then
+            cp mecha-schach-mobile.html www/index.html
+          else
+            echo "::error::Keine index.html oder mecha-schach-mobile.html im Repository gefunden!"
+            exit 1
+          fi
+
+      - name: Capacitor 8 Projekt erstellen
+        run: |
+          cat <<'EOF' > package.json
+          {
+            "name": "mecha-schach-mobile",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "^8.0.0",
+              "@capacitor/android": "^8.0.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^8.0.0"
+            }
+          }
+          EOF
+
+          cat <<'EOF' > capacitor.config.json
+          {
+            "appId": "de.mechaschach.mobile",
+            "appName": "MECHA-SCHACH",
+            "webDir": "www",
+            "backgroundColor": "#06090f",
+            "android": {
+              "backgroundColor": "#06090f"
+            }
+          }
+          EOF
+
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+
+      - name: Hochformat (9:16) sperren
+        run: |
+          python3 - <<'EOF'
+          import re
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          txt = manifest.read_text(encoding="utf-8")
+          if "android:screenOrientation" not in txt:
+              txt, n = re.subn(
+                  r'(<activity\b[^>]*\.MainActivity[^>]*?)(\s*/?>)',
+                  r'\1\n            android:screenOrientation="portrait"\2',
+                  txt,
+                  count=1,
+                  flags=re.DOTALL,
+              )
+              if n == 1:
+                  manifest.write_text(txt, encoding="utf-8")
+                  print("Hochformat-Sperre erfolgreich gesetzt.")
+              else:
+                  print("Hinweis: MainActivity nicht gefunden, Standard-Ausrichtung bleibt aktiv.")
+          EOF
+
+      - name: Android-SDK-Lizenzen akzeptieren
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Debug-APK bauen
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: APK bereitstellen
+        run: |
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist-apk/MECHA-SCHACH-Mobile.apk
+
+      - name: APK als Download hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: MECHA-SCHACH-Mobile
+          path: dist-apk/MECHA-SCHACH-Mobile.apk
+          retention-days: 30

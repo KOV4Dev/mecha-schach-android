@@ -1,0 +1,2823 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#06090f" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>MECHA-SCHACH Mobile</title>
+<style>
+  :root {
+    --bg-0: #06090f;
+    --bg-1: #0b111c;
+    --bg-2: #111b2b;
+    --panel: rgba(12, 19, 31, 0.96);
+    --panel-2: rgba(19, 30, 47, 0.96);
+    --border: #24364f;
+    --border-hi: #3b5880;
+    --text: #e6eef8;
+    --muted: #8ea3be;
+    --p1: #00d4ff;
+    --p1-soft: rgba(0, 212, 255, 0.16);
+    --p2: #ff476f;
+    --p2-soft: rgba(255, 71, 111, 0.16);
+    --gold: #f5b942;
+    --gold-soft: rgba(245, 185, 66, 0.18);
+    --sq-light: #1e2a3d;
+    --sq-dark: #131c2b;
+    --board-glow: rgba(0, 212, 255, 0.16);
+    --accent-grid: rgba(0, 212, 255, 0.055);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  body[data-arena="vulcan"] {
+    --bg-0: #0a0706;
+    --bg-1: #160e0b;
+    --bg-2: #221611;
+    --panel: rgba(22, 14, 11, 0.96);
+    --panel-2: rgba(34, 21, 16, 0.96);
+    --border: #4a2d20;
+    --border-hi: #7c462b;
+    --sq-light: #2d1e18;
+    --sq-dark: #1c120e;
+    --board-glow: rgba(251, 146, 60, 0.22);
+    --accent-grid: rgba(251, 146, 60, 0.055);
+  }
+
+  body[data-arena="arctic"] {
+    --bg-0: #08101a;
+    --bg-1: #0f1c2d;
+    --bg-2: #172b42;
+    --panel: rgba(14, 26, 40, 0.96);
+    --panel-2: rgba(21, 39, 58, 0.96);
+    --border: #325478;
+    --border-hi: #5687b5;
+    --sq-light: #283f57;
+    --sq-dark: #1a2c40;
+    --board-glow: rgba(125, 211, 252, 0.22);
+    --accent-grid: rgba(186, 230, 253, 0.06);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    background: #04070c;
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  button {
+    font-family: inherit;
+    color: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    border-radius: 8px;
+    touch-action: manipulation;
+    transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  button:disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ===== 9:16 PHONE COCKPIT SHELL ===== */
+  .mobile-shell {
+    position: relative;
+    width: 100%;
+    max-width: 500px;
+    height: 100dvh;
+    margin: 0 auto;
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    background:
+      radial-gradient(circle at 20% 8%, rgba(0,212,255,0.09), transparent 42%),
+      radial-gradient(circle at 82% 92%, rgba(255,71,111,0.08), transparent 42%),
+      linear-gradient(170deg, var(--bg-1), var(--bg-0) 65%);
+    overflow: hidden;
+  }
+
+  @media (min-width: 520px) {
+    .mobile-shell {
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+    }
+  }
+
+  .mobile-shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(var(--accent-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--accent-grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(circle at 50% 42%, black 42%, transparent 100%);
+  }
+
+  /* ===== ROW 1: COMPACT TOP HUD ===== */
+  .topbar {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: calc(5px + var(--safe-top)) calc(6px + var(--safe-right)) 5px calc(6px + var(--safe-left));
+    background: linear-gradient(180deg, rgba(16,25,38,0.97), rgba(9,14,22,0.95));
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 3px 16px rgba(0,0,0,0.45);
+  }
+  .hud-side {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .k-mini {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 5px;
+    border-radius: 6px;
+    background: rgba(6, 11, 18, 0.88);
+    border: 1px solid var(--border);
+    min-width: 58px;
+  }
+  .k-mini-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .k-mini-bar {
+    display: flex;
+    gap: 1px;
+    height: 4px;
+  }
+  .k-mini-bar .ms {
+    flex: 1;
+    border-radius: 1px;
+    background: #1c2838;
+  }
+  .k-mini-bar .ms.h { background: #22c55e; }
+  .k-mini-bar .ms.h.mid { background: #f59e0b; }
+  .k-mini-bar .ms.h.low { background: #ef4444; }
+  .k-mini-bar .ms.s { background: #38bdf8; }
+
+  .hud-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .turn-pill {
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 0.64rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    border: 1px solid var(--p1);
+    background: var(--p1-soft);
+    color: #e0f2fe;
+    white-space: nowrap;
+  }
+  .turn-pill.p2 {
+    border-color: var(--p2);
+    background: var(--p2-soft);
+    color: #ffe4e6;
+  }
+  .round-mini {
+    font-size: 0.58rem;
+    font-weight: 800;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 1;
+  }
+  .round-mini .ovl {
+    color: #fdba74;
+    font-weight: 900;
+    animation: pulseWarn 1.2s infinite;
+  }
+  .menu-ico {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.95rem;
+    font-weight: 900;
+    flex-shrink: 0;
+    background: rgba(15, 24, 38, 0.9);
+  }
+
+  /* ===== ROW 2: EDGE-TO-EDGE BOARD STAGE ===== */
+  .board-stage {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px calc(5px + var(--safe-right)) 4px calc(5px + var(--safe-left));
+  }
+  .board-frame {
+    position: relative;
+    padding: 3px;
+    border-radius: 10px;
+    background: linear-gradient(155deg, rgba(44,64,92,0.92), rgba(10,16,26,0.98));
+    border: 1px solid var(--border-hi);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.65), 0 0 24px var(--board-glow);
+  }
+  .board-frame.overload-frame {
+    border-color: rgba(251,146,60,0.9);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.7), 0 0 28px rgba(251,146,60,0.42);
+  }
+  .board-frame.shake { animation: shake 0.24s ease; }
+
+  .board-wrap {
+    position: relative;
+    --board-size: min(calc(100vw - 18px), calc(100dvh - 306px - var(--safe-top) - var(--safe-bot)), 476px);
+    width: var(--board-size);
+    height: var(--board-size);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .board {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    position: relative;
+  }
+  #fxCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 25;
+  }
+
+  .sq {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .sq.light { background: var(--sq-light); }
+  .sq.dark { background: var(--sq-dark); }
+
+  .sq-coord-r {
+    position: absolute;
+    top: 1px;
+    left: 2px;
+    font-size: 0.48rem;
+    font-weight: 800;
+    color: rgba(148, 163, 184, 0.55);
+    pointer-events: none;
+    z-index: 2;
+    line-height: 1;
+  }
+  .sq-coord-f {
+    position: absolute;
+    bottom: 1px;
+    right: 2px;
+    font-size: 0.48rem;
+    font-weight: 800;
+    color: rgba(148, 163, 184, 0.55);
+    pointer-events: none;
+    z-index: 2;
+    line-height: 1;
+  }
+
+  .sq.ctrl::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 1px dashed rgba(245,185,66,0.48);
+    border-radius: 3px;
+    pointer-events: none;
+  }
+  .sq.ctrl::after {
+    content: "+10";
+    position: absolute;
+    bottom: 1px;
+    right: 2px;
+    font-size: 0.44rem;
+    font-weight: 900;
+    color: rgba(245,185,66,0.72);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .sq.last-from {
+    box-shadow: inset 0 0 0 1.5px rgba(245,185,66,0.38);
+    background-image: linear-gradient(rgba(245,185,66,0.08), rgba(245,185,66,0.08));
+  }
+  .sq.last-to {
+    box-shadow: inset 0 0 0 2px rgba(245,185,66,0.72);
+    background-image: linear-gradient(rgba(245,185,66,0.16), rgba(245,185,66,0.16));
+  }
+  .sq.selected {
+    box-shadow: inset 0 0 0 2.5px var(--p1), inset 0 0 14px rgba(0,212,255,0.35);
+    z-index: 3;
+  }
+  .sq.selected.p2 {
+    box-shadow: inset 0 0 0 2.5px var(--p2), inset 0 0 14px rgba(255,71,111,0.35);
+  }
+  .sq.ai-preview {
+    box-shadow: inset 0 0 0 2.5px #ff476f, inset 0 0 14px rgba(255,71,111,0.45);
+    z-index: 4;
+  }
+  .sq.storm-zone {
+    background-image: linear-gradient(135deg, rgba(251,146,60,0.16), rgba(239,68,68,0.2));
+  }
+  .sq.move-dot .dot {
+    position: absolute;
+    width: 28%;
+    height: 28%;
+    border-radius: 50%;
+    background: rgba(0,212,255,0.78);
+    box-shadow: 0 0 9px rgba(0,212,255,0.8);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .sq.atk-tgt {
+    box-shadow: inset 0 0 0 2.5px rgba(255,71,111,0.94), inset 0 0 12px rgba(255,71,111,0.32);
+  }
+  .sq.atk-tgt.ranged {
+    box-shadow: inset 0 0 0 2.5px rgba(245,185,66,0.95), inset 0 0 12px rgba(245,185,66,0.26);
+  }
+  .sq.atk-tgt.armed {
+    box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 18px rgba(255,71,111,0.62);
+    z-index: 6;
+  }
+  .sq.heal-tgt {
+    box-shadow: inset 0 0 0 2.5px rgba(34,197,94,0.95), inset 0 0 12px rgba(34,197,94,0.3);
+  }
+  .sq.heal-tgt.armed {
+    box-shadow: inset 0 0 0 3px #fff, inset 0 0 16px rgba(34,197,94,0.6);
+    z-index: 6;
+  }
+  .sq.cmd-hover {
+    box-shadow: inset 0 0 0 2.5px #38bdf8, inset 0 0 16px rgba(56,189,248,0.45);
+  }
+  .sq.cmd-hover.emp {
+    box-shadow: inset 0 0 0 2.5px #c084fc, inset 0 0 16px rgba(168,85,247,0.48);
+  }
+
+  .piece-wrap {
+    position: relative;
+    width: 94%;
+    height: 94%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 1px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .piece-wrap.float svg.mech { animation: hoverBob 2.6s ease-in-out infinite; }
+  .piece-wrap svg.mech {
+    width: 72%;
+    height: 72%;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.75));
+  }
+  .piece-wrap.p1 svg.mech { filter: drop-shadow(0 0 4px rgba(0,212,255,0.42)) drop-shadow(0 2px 3px rgba(0,0,0,0.75)); }
+  .piece-wrap.p2 svg.mech { filter: drop-shadow(0 0 4px rgba(255,71,111,0.4)) drop-shadow(0 2px 3px rgba(0,0,0,0.75)); }
+  .piece-wrap.emp-stun svg.mech { filter: drop-shadow(0 0 7px rgba(168,85,247,0.95)) saturate(1.4); }
+
+  .king-halo {
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(56,189,248,0.52);
+    animation: spinSlow 9s linear infinite;
+    pointer-events: none;
+  }
+  .king-halo.p2 { border-color: rgba(255,71,111,0.52); }
+
+  .bars {
+    position: absolute;
+    top: 0;
+    left: 1%;
+    right: 1%;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    z-index: 8;
+  }
+  .seg-row { display: flex; gap: 1px; height: 4px; }
+  .seg-row.sh { height: 3.5px; }
+  .seg {
+    flex: 1;
+    border-radius: 1px;
+    background: #17202e;
+    border: 0.5px solid rgba(0,0,0,0.78);
+  }
+  .seg.sh-on { background: linear-gradient(180deg, #7dd3fc, #0ea5e9); }
+  .seg.sh-brk { background: #1c1014; border-color: rgba(239,68,68,0.65); }
+  .seg.hp-hi { background: linear-gradient(180deg, #4ade80, #16a34a); }
+  .seg.hp-mid { background: linear-gradient(180deg, #fbbf24, #d97706); }
+  .seg.hp-low { background: linear-gradient(180deg, #fb7185, #dc2626); }
+  .seg.blink-dmg { animation: segBlink 0.45s infinite alternate; }
+  .seg.blink-sh { animation: segBlinkSh 0.45s infinite alternate; }
+
+  .lvl-stars {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    z-index: 9;
+    font-size: 0.48rem;
+    font-weight: 900;
+    line-height: 1;
+    padding: 1px 2px;
+    border-radius: 2.5px;
+    background: rgba(7,12,20,0.9);
+    border: 1px solid #475569;
+    color: #e2e8f0;
+  }
+  .lvl-stars.l2 { color: #fde68a; border-color: #f59e0b; }
+  .lvl-stars.l3 { color: #fef08a; border-color: #fbbf24; }
+
+  .tech-badges {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    z-index: 9;
+    display: flex;
+    gap: 1px;
+  }
+  .t-b {
+    font-size: 0.42rem;
+    font-weight: 900;
+    line-height: 1;
+    padding: 1px 2px;
+    border-radius: 2px;
+    background: rgba(7,12,20,0.92);
+    border: 1px solid #38bdf8;
+    color: #bae6fd;
+  }
+  .t-b.emp { border-color: #c084fc; color: #f3e8ff; }
+  .t-b.brk { border-color: #f87171; color: #fecaca; }
+
+  /* ===== ROW 3: LIVE ACTION / TAP-TO-PREVIEW STRIP ===== */
+  .action-strip {
+    position: relative;
+    z-index: 6;
+    min-height: 50px;
+    margin: 0 calc(6px + var(--safe-right)) 5px calc(6px + var(--safe-left));
+    padding: 6px 8px;
+    border-radius: 9px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.72rem;
+  }
+  .action-strip.armed {
+    border-color: rgba(255, 71, 111, 0.85);
+    background: linear-gradient(90deg, rgba(64,16,32,0.95), rgba(18,26,42,0.96));
+    box-shadow: 0 0 18px rgba(255,71,111,0.28);
+  }
+  .action-strip.armed-heal {
+    border-color: rgba(74, 222, 128, 0.85);
+    background: linear-gradient(90deg, rgba(16,52,32,0.95), rgba(18,26,42,0.96));
+  }
+  .action-strip.armed-cmd {
+    border-color: rgba(192, 132, 252, 0.9);
+    background: linear-gradient(90deg, rgba(48,22,74,0.95), rgba(18,26,42,0.96));
+  }
+  .strip-info {
+    min-width: 0;
+    flex: 1;
+    line-height: 1.3;
+  }
+  .strip-btns {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .btn-fire {
+    padding: 8px 12px;
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    border: none;
+    border-radius: 7px;
+    background: linear-gradient(90deg, #e11d48, #f97316);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(244,63,94,0.4);
+  }
+  .btn-fire.heal {
+    background: linear-gradient(90deg, #16a34a, #22c55e);
+    color: #052e16;
+  }
+  .btn-fire.cmd {
+    background: linear-gradient(90deg, #7e22ce, #c084fc);
+    color: #fff;
+  }
+  .btn-cancel {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 0.85rem;
+    font-weight: 900;
+  }
+
+  /* ===== ROW 4: BOTTOM COMMAND DOCK (THUMB ZONE) ===== */
+  .dock {
+    position: relative;
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--panel);
+    border-top: 1px solid var(--border-hi);
+    padding-bottom: var(--safe-bot);
+    box-shadow: 0 -6px 24px rgba(0,0,0,0.45);
+  }
+  .dock-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1.25fr;
+    gap: 5px;
+    padding: 6px calc(6px + var(--safe-right)) 6px calc(6px + var(--safe-left));
+    border-bottom: 1px solid var(--border);
+    background: rgba(8, 13, 22, 0.9);
+    flex-shrink: 0;
+  }
+  .d-tab {
+    padding: 8px 4px;
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    border-radius: 7px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .d-tab.active {
+    border-color: var(--p1);
+    background: var(--p1-soft);
+    color: #e0f2fe;
+    box-shadow: 0 0 10px rgba(0,212,255,0.2);
+  }
+  .btn-endturn {
+    padding: 8px 6px;
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    border-color: rgba(245,185,66,0.75);
+    background: var(--gold-soft);
+    color: #fde68a;
+    white-space: nowrap;
+  }
+
+  .dock-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px calc(8px + var(--safe-right)) 10px calc(8px + var(--safe-left));
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* MECH TAB */
+  .hero-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 8px;
+    border-radius: 9px;
+    background: rgba(7,12,20,0.75);
+    border: 1px solid var(--border);
+  }
+  .hero-ico {
+    width: 46px;
+    height: 46px;
+    border-radius: 8px;
+    background: radial-gradient(circle, rgba(56,189,248,0.18), rgba(8,13,20,0.95));
+    border: 1px solid var(--border-hi);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .hero-ico svg { width: 38px; height: 38px; }
+  .up-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .up-btn {
+    padding: 9px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-align: left;
+    min-height: 44px;
+  }
+  .up-btn .cost {
+    color: #fde68a;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  /* TECH TAB */
+  .cls-tabs {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+  }
+  .cls-tab {
+    padding: 6px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    font-size: 0.66rem;
+    font-weight: 900;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .cls-tab.active {
+    border-color: var(--p1);
+    background: var(--p1-soft);
+    color: #e0f2fe;
+  }
+  .tech-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 9px;
+    background: rgba(8,14,22,0.78);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tech-card.owned {
+    border-color: rgba(0,212,255,0.62);
+    background: rgba(0,212,255,0.09);
+  }
+  .tech-buy {
+    padding: 8px 10px;
+    font-size: 0.7rem;
+    font-weight: 900;
+    border-color: rgba(245,185,66,0.65);
+    color: #fde68a;
+    background: var(--gold-soft);
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 38px;
+  }
+
+  /* STRIKE / LOG TAB */
+  .strike-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .strike-btn {
+    padding: 9px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+    min-height: 52px;
+  }
+  .strike-btn.active-cmd {
+    border-color: #c084fc;
+    background: rgba(168,85,247,0.28);
+    color: #f3e8ff;
+  }
+  .quick-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .quick-row button {
+    padding: 7px 2px;
+    font-size: 0.6rem;
+    font-weight: 900;
+    min-height: 34px;
+  }
+  .quick-row button.on {
+    border-color: var(--p1);
+    color: #bae6fd;
+    background: var(--p1-soft);
+  }
+  .log-list {
+    font-size: 0.68rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(6,10,17,0.75);
+    border: 1px solid var(--border);
+    max-height: 150px;
+    overflow-y: auto;
+  }
+
+  /* ===== OVERLAYS ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(4, 7, 13, 0.88);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(12px + var(--safe-top)) 12px calc(12px + var(--safe-bot)) 12px;
+  }
+  .modal-card {
+    background: linear-gradient(165deg, rgba(19,29,45,0.98), rgba(9,14,22,0.99));
+    border: 1px solid var(--border-hi);
+    border-radius: 14px;
+    padding: 18px 16px;
+    width: 100%;
+    max-width: 440px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.85), 0 0 32px var(--board-glow);
+  }
+  .title-logo {
+    font-size: clamp(1.85rem, 8.5vw, 2.55rem);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-align: center;
+    background: linear-gradient(180deg, #f8fafc 0%, #38bdf8 58%, #f5b942 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 0;
+  }
+  .mode-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .mode-card {
+    padding: 11px 12px;
+    text-align: left;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .mode-card.sel {
+    border-color: var(--p1);
+    background: rgba(0,212,255,0.14);
+    box-shadow: 0 0 14px rgba(0,212,255,0.2);
+  }
+  .opt-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .opt-btn {
+    padding: 7px 10px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    min-height: 36px;
+  }
+  .opt-btn.on {
+    border-color: var(--p1);
+    background: var(--p1-soft);
+    color: #e0f2fe;
+  }
+  .btn-play {
+    width: 100%;
+    padding: 13px;
+    font-size: 0.94rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, #0284c7, #00d4ff 55%, #f5b942);
+    color: #06101b;
+    border: none;
+    border-radius: 9px;
+    box-shadow: 0 0 22px rgba(0,212,255,0.38);
+  }
+
+  .err-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + var(--safe-bot));
+    transform: translateX(-50%);
+    z-index: 999;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(127, 29, 29, 0.96);
+    border: 1px solid #f87171;
+    color: #fee2e2;
+    font-size: 0.72rem;
+    font-weight: 700;
+    max-width: 92vw;
+  }
+
+  @keyframes hoverBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+  @keyframes pulseWarn { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+  @keyframes segBlink { from { background: #fff; } to { background: #ef4444; } }
+  @keyframes segBlinkSh { from { background: #fff; } to { background: #0284c7; } }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0); }
+    25% { transform: translate(-3px, 2px); }
+    50% { transform: translate(3px, -2px); }
+    75% { transform: translate(-2px, -1px); }
+  }
+  svg, img { -webkit-user-drag: none; }
+</style>
+</head>
+<body data-arena="orbital">
+<div class="mobile-shell">
+  <!-- ROW 1: COMPACT TOP HUD -->
+  <header class="topbar">
+    <div class="hud-side">
+      <div class="k-mini">
+        <div class="k-mini-top">
+          <span style="color:#38bdf8">K1</span>
+          <span id="p1GoldTxt" style="color:#fde68a">70G</span>
+        </div>
+        <div id="k1Gauge" class="k-mini-bar"></div>
+      </div>
+    </div>
+
+    <div class="hud-center">
+      <div id="turnPill" class="turn-pill">DEIN ZUG</div>
+      <div class="round-mini">
+        <span id="roundTxt">RD 1</span>
+        <span id="ovlBadge" class="ovl hidden">⚡ STURM</span>
+      </div>
+    </div>
+
+    <div class="hud-side">
+      <div class="k-mini">
+        <div class="k-mini-top">
+          <span id="p2GoldTxt" style="color:#fecdd3">70G</span>
+          <span style="color:#ff476f" id="p2Lbl">KI</span>
+        </div>
+        <div id="k2Gauge" class="k-mini-bar"></div>
+      </div>
+      <button id="btnMenuTop" class="menu-ico" aria-label="Menü">≡</button>
+    </div>
+  </header>
+
+  <!-- ROW 2: SQUARE 8x8 BOARD -->
+  <section class="board-stage">
+    <div id="boardFrame" class="board-frame">
+      <div class="board-wrap">
+        <div id="board" class="board"></div>
+        <canvas id="fxCanvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROW 3: LIVE ACTION / TAP-TO-PREVIEW STRIP -->
+  <div id="actionStrip" class="action-strip">
+    <div id="stripInfo" class="strip-info"></div>
+    <div id="stripBtns" class="strip-btns"></div>
+  </div>
+
+  <!-- ROW 4: BOTTOM COMMAND DOCK -->
+  <section class="dock">
+    <nav class="dock-tabs">
+      <button class="d-tab active" data-tab="mech">MECH</button>
+      <button class="d-tab" data-tab="tech">TECH</button>
+      <button class="d-tab" data-tab="strike">STRIKE</button>
+      <button id="btnEndTurn" class="btn-endturn">ZUG +10G</button>
+    </nav>
+    <div id="dockBody" class="dock-body"></div>
+  </section>
+</div>
+
+<!-- ===== TITLE OVERLAY ===== -->
+<div id="titleOverlay" class="overlay">
+  <div class="modal-card" style="text-align:center">
+    <div style="font-size:0.65rem;font-weight:800;letter-spacing:0.2em;color:#38bdf8;margin-bottom:4px">MOBILE 9:16 // TAKTISCHES PROTOKOLL</div>
+    <h1 class="title-logo">MECHA-SCHACH</h1>
+    <p style="font-size:0.76rem;color:#94a3b8;margin:6px 0 0">Segmentierte HP/Schild-Balken, 18 Klassen-Techs &amp; Commander-Schläge — optimiert für Einhand-Bedienung.</p>
+
+    <div class="mode-stack">
+      <button class="mode-card sel" data-mode="ai">
+        <strong style="color:#38bdf8;font-size:0.86rem">GEFECHT vs. KI</strong>
+        <span style="font-size:0.72rem;color:#94a3b8">Taktische Konter-KI mit Tech-Eskalation.</span>
+      </button>
+      <button class="mode-card" data-mode="pvp">
+        <strong style="color:#e2e8f0;font-size:0.86rem">LOKAL 2 SPIELER</strong>
+        <span style="font-size:0.72rem;color:#94a3b8">Duell am selben Smartphone.</span>
+      </button>
+      <button class="mode-card" data-mode="blitz">
+        <strong style="color:#fde68a;font-size:0.86rem">BLITZ-PROTOKOLL</strong>
+        <span style="font-size:0.72rem;color:#94a3b8">150G Startgold &amp; Sturm ab Runde 10!</span>
+      </button>
+    </div>
+
+    <div id="diffGroup" class="opt-row">
+      <span style="font-size:0.66rem;color:#8ea3be;font-weight:800">KI:</span>
+      <button class="opt-btn" data-diff="rekrut">REKRUT</button>
+      <button class="opt-btn on" data-diff="taktiker">TAKTIKER</button>
+      <button class="opt-btn" data-diff="grossmeister">MEISTER</button>
+    </div>
+
+    <div id="arenaGroup" class="opt-row" style="margin-bottom:14px">
+      <span style="font-size:0.66rem;color:#8ea3be;font-weight:800">ARENA:</span>
+      <button class="opt-btn on" data-arena="orbital">ORBITAL</button>
+      <button class="opt-btn" data-arena="vulcan">VULKAN</button>
+      <button class="opt-btn" data-arena="arctic">ARKTIS</button>
+    </div>
+
+    <button id="btnStartGame" class="btn-play">GEFECHT STARTEN</button>
+  </div>
+</div>
+
+<!-- ===== PROMOTION MODAL ===== -->
+<div id="promoOverlay" class="overlay hidden">
+  <div class="modal-card" style="text-align:center">
+    <h3 style="margin:0 0 6px;color:#fde68a;letter-spacing:0.06em">BAUERN-BEFÖRDERUNG</h3>
+    <p style="font-size:0.74rem;color:#94a3b8;margin:0 0 12px">Level, Bonus-HP &amp; Energieschild bleiben erhalten.</p>
+    <div id="promoGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+  </div>
+</div>
+
+<!-- ===== RULES MODAL ===== -->
+<div id="rulesOverlay" class="overlay hidden">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="margin:0;color:#38bdf8;letter-spacing:0.05em">KURZ-HANDBUCH</h3>
+      <button id="btnCloseRules" class="opt-btn">SCHLIESSEN</button>
+    </div>
+    <div style="font-size:0.75rem;line-height:1.45;color:#cbd5e1;display:grid;gap:8px">
+      <div style="padding:8px 10px;border-radius:8px;background:rgba(8,14,22,0.75);border:1px solid var(--border)">
+        <strong style="color:#fde68a">TOUCH-STEUERUNG:</strong> Leeres Punkt-Feld = sofort bewegen. Gegner / Heilung / Strike = <strong>1. Tipp</strong> zeigt Live-Vorschau, <strong>2. Tipp</strong> (oder <strong>FEUER!</strong>) löst aus!
+      </div>
+      <div style="padding:8px 10px;border-radius:8px;background:rgba(8,14,22,0.75);border:1px solid var(--border)">
+        <strong style="color:#38bdf8">ENERGIESCHILD:</strong> 1 Schild blockt einen kompletten Treffer (<em>Shield-Gate</em>). Bei Bruch: <strong>+15G</strong> &amp; 2 Runden Cooldown. <strong>EMP</strong> bricht Schilde + Stun. <strong>Phase</strong> ignoriert Schilde!
+      </div>
+      <div style="padding:8px 10px;border-radius:8px;background:rgba(8,14,22,0.75);border:1px solid var(--border)">
+        <strong style="color:#ff476f">KAMPF &amp; STURM:</strong> Nahkampf-Verteidiger kontert mit 1 DMG (außer EMP-Stun/Rückstoß). Fernkampf = kein Konter. Ab Runde 16 (Blitz: 10) deaktiviert <strong>STURM</strong> die Schild-Regeneration &amp; trifft den Rand!
+      </div>
+      <div style="padding:8px 10px;border-radius:8px;background:rgba(8,14,22,0.75);border:1px solid var(--border)">
+        <strong style="color:#4ade80">GOLD &amp; LEVEL:</strong> <strong>d4/e4/d5/e5</strong> bringen +10G &amp; +1 XP. L2 (3 XP): +1 Max-HP · L3 (7 XP): +1 Max-HP &amp; +1 DMG. Jede weitere Tech derselben Klasse kostet +25G mehr.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ENDGAME MODAL ===== -->
+<div id="endOverlay" class="overlay hidden">
+  <div class="modal-card" style="text-align:center">
+    <h2 id="endTitle" style="margin:0 0 4px;font-size:1.85rem;font-weight:900;letter-spacing:0.08em">SIEG!</h2>
+    <p id="endReason" style="font-size:0.78rem;color:#94a3b8;margin:0 0 12px"></p>
+    <div id="endStats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px"></div>
+    <div style="display:flex;flex-direction:column;gap:7px">
+      <button id="btnRematch" class="btn-play">REVANCHE</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+        <button id="btnViewBoard" class="opt-btn" style="min-height:40px">BRETT ANSEHEN</button>
+        <button id="btnEndMenu" class="opt-btn" style="min-height:40px">HAUPTMENÜ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+   * 1. HAPTICS & WEB AUDIO
+   * ======================================================= */
+  function haptic(pattern) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (_) {}
+  }
+
+  const AudioFX = {
+    sfx: true, amb: false, ctx: null, ambOsc: null, ambGain: null,
+    unlock() {
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        this.syncAmb();
+      } catch (_) {
+        this.ctx = null;
+      }
+    },
+    syncAmb() {
+      if (!this.ctx) return;
+      try {
+        if (this.amb && !this.ambOsc) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          osc.type = 'sawtooth';
+          osc.frequency.value = 52;
+          filter.type = 'lowpass';
+          filter.frequency.value = 115;
+          gain.gain.value = 0.018;
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          this.ambOsc = osc;
+          this.ambGain = gain;
+        } else if (!this.amb && this.ambOsc) {
+          try { this.ambOsc.stop(); } catch (_) {}
+          this.ambOsc.disconnect();
+          this.ambOsc = null;
+          this.ambGain = null;
+        }
+      } catch (_) {}
+    },
+    tone(freq, endFreq, dur, type = 'triangle', vol = 0.08, delay = 0) {
+      if (!this.sfx || !this.ctx) return;
+      try {
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (endFreq && endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      } catch (_) {}
+    },
+    click()  { this.tone(520, 360, 0.05, 'triangle', 0.045); haptic(8); },
+    step()   { this.tone(180, 95, 0.09, 'sine', 0.08); haptic(12); },
+    hit()    { this.tone(150, 48, 0.16, 'sawtooth', 0.11); haptic(28); },
+    shield() { this.tone(680, 920, 0.12, 'sine', 0.08); haptic(16); },
+    brk()    { this.tone(540, 120, 0.25, 'sawtooth', 0.12); this.tone(920, 260, 0.18, 'square', 0.05, 0.04); haptic([25, 25, 45]); },
+    emp()    { this.tone(840, 140, 0.28, 'sawtooth', 0.09); this.tone(420, 90, 0.26, 'sine', 0.07, 0.05); haptic([20, 20, 35]); },
+    heal()   { this.tone(360, 620, 0.18, 'sine', 0.07); this.tone(520, 780, 0.16, 'triangle', 0.05, 0.07); haptic(14); },
+    lvl()    { this.tone(440, 440, 0.1, 'triangle', 0.08); this.tone(554, 554, 0.1, 'triangle', 0.08, 0.08); this.tone(659, 659, 0.22, 'triangle', 0.09, 0.16); haptic([15, 20, 25]); },
+    win()    { this.tone(392, 392, 0.12, 'triangle', 0.09); this.tone(523, 523, 0.14, 'triangle', 0.09, 0.12); this.tone(659, 784, 0.34, 'triangle', 0.1, 0.24); haptic([30, 30, 60]); },
+    lose()   { this.tone(300, 220, 0.18, 'sawtooth', 0.08); this.tone(210, 110, 0.34, 'sawtooth', 0.09, 0.16); haptic([60, 40, 60]); },
+  };
+
+  /* =========================================================
+   * 2. DATA: CLASSES, TECHS, SVGs
+   * ======================================================= */
+  const FILES = ['a','b','c','d','e','f','g','h'];
+  const ARENAS = ['orbital', 'vulcan', 'arctic'];
+  const ARENA_NAMES = { orbital: 'ORBITAL', vulcan: 'VULKAN', arctic: 'ARKTIS' };
+  const CLASS_ORDER = ['P', 'N', 'B', 'R', 'Q', 'K'];
+  const CTRL_SET = new Set(['3,3', '3,4', '4,3', '4,4']);
+
+  const DEFS = {
+    K: { name: 'König',    short: 'K', hp: 5, shield: 5, dmg: 1, range: 1, ranged: false, val: 120, role: 'Kommandant (Ziel)' },
+    Q: { name: 'Dame',     short: 'D', hp: 4, shield: 0, dmg: 2, range: 3, ranged: true,  val: 38,  role: 'Hybrid (2 Nah / 1 Fern)' },
+    R: { name: 'Turm',     short: 'T', hp: 5, shield: 0, dmg: 1, range: 1, ranged: false, val: 26,  role: 'Panzer-Tank' },
+    B: { name: 'Läufer',   short: 'L', hp: 2, shield: 0, dmg: 1, range: 4, ranged: true,  val: 18,  role: 'Scharfschütze' },
+    N: { name: 'Springer', short: 'S', hp: 3, shield: 0, dmg: 2, range: 1, ranged: false, val: 20,  role: 'Assassine' },
+    P: { name: 'Bauer',    short: 'B', hp: 2, shield: 0, dmg: 1, range: 1, ranged: false, val: 7,   role: 'Frontlinie' },
+  };
+
+  const TECHS = {
+    P: [
+      { id: 'p_wall',  code: 'SW', name: 'Schildwall',      cost: 30, desc: 'Alle Bauern: +1 Max-Schild & +1 Schild.' },
+      { id: 'p_mine',  code: 'SP', name: 'Sprengladung',    cost: 35, desc: 'Stirbt ein Bauer im Nahkampf: Angreifer -1 HP.' },
+      { id: 'p_dash',  code: 'ST', name: 'Sturmangriff',    cost: 25, desc: 'Bauern dürfen immer 2 Felder vorrücken.' },
+    ],
+    N: [
+      { id: 'n_shock', code: 'SK', name: 'Schockwelle',     cost: 40, desc: 'Nach Landung/Angriff: Nachbarfeinde -1S / -1HP.' },
+      { id: 'n_phase', code: 'PH', name: 'Phasenklinge',    cost: 45, desc: 'Ignoriert Energieschilde komplett.' },
+      { id: 'n_armor', code: 'AP', name: 'Reaktivpanzer',   cost: 35, desc: 'Alle Springer: +2 Max-Schild & +2 Schild.' },
+    ],
+    B: [
+      { id: 'b_snipe', code: 'SR', name: 'Scharfschütze',   cost: 40, desc: 'RW 6 & schießt über 1 Hindernis.' },
+      { id: 'b_emp',   code: 'EM', name: 'EMP-Strahl',      cost: 35, desc: 'Fernkampf: -2 extra Schild & EMP-Stun.' },
+      { id: 'b_mend',  code: 'HL', name: 'Reparatur-Linie', cost: 30, desc: 'Heilt Verbündete diagonal (RW 4, +1 HP).' },
+    ],
+    R: [
+      { id: 'r_art',   code: 'AR', name: 'Artillerie',      cost: 45, desc: 'Gerader Fernkampf RW 4 (1 DMG, kein Konter).' },
+      { id: 'r_bunk',  code: 'BK', name: 'Bunker-Panzer',   cost: 40, desc: 'Alle Türme: +2S, +2 Max-S & +1 Nah-DMG.' },
+      { id: 'r_push',  code: 'RS', name: 'Rückstoß-Ramme',  cost: 35, desc: 'Stößt Ziel 1 Feld weg (+1 HP Kollision).' },
+    ],
+    Q: [
+      { id: 'q_phase', code: 'PH', name: 'Phasen-Linse',    cost: 50, desc: 'Alle Angriffe ignorieren Schilde komplett.' },
+      { id: 'q_emp',   code: 'EM', name: 'Überladungs-Puls',cost: 45, desc: 'Fernkampf: -2 extra Schild & EMP-Stun.' },
+      { id: 'q_cloak', code: 'AK', name: 'Aegis-Kern',      cost: 45, desc: '+2 Max-S & +2S; Regen trotz Treffer.' },
+    ],
+    K: [
+      { id: 'k_aura',  code: 'AU', name: 'Schild-Aura',     cost: 45, desc: 'Nachbarn erhalten bei Zugbeginn +1 Schild.' },
+      { id: 'k_emp',   code: 'EX', name: 'Not-EMP',         cost: 40, desc: 'König-Konter: -2 Schild & EMP-Stun.' },
+      { id: 'k_cmd',   code: 'KM', name: 'Kommandant',      cost: 35, desc: '+2 Max-S; Nachbarn erhalten +1 XP/Runde.' },
+    ],
+  };
+
+  function mechSvg(type, team) {
+    const main = team === 1 ? '#38bdf8' : '#fb7185';
+    const dark = team === 1 ? '#0c4a6e' : '#881337';
+    const hi   = team === 1 ? '#bae6fd' : '#fecdd3';
+    const core = team === 1 ? '#22d3ee' : '#f43f5e';
+    const shapes = {
+      K: `<path d="M30 8h4v8h8v4h-8v8h-4v-8h-8v-4h8z" fill="${hi}"/>
+          <path d="M18 30l4-6h20l4 6 4 20-8 6H22l-8-6z" fill="${dark}" stroke="${main}" stroke-width="2.4"/>
+          <path d="M22 30h20l2 14H20z" fill="${main}" opacity="0.88"/>
+          <rect x="26" y="34" width="12" height="5" rx="2" fill="#06101b"/>
+          <rect x="28" y="35.5" width="8" height="2" rx="1" fill="${hi}"/>
+          <rect x="16" y="54" width="32" height="5" rx="2" fill="${main}"/>`,
+      Q: `<polygon points="10,26 20,16 26,28 32,12 38,28 44,16 54,26 48,48 16,48" fill="${dark}" stroke="${main}" stroke-width="2.3"/>
+          <polygon points="18,30 32,20 46,30 42,46 22,46" fill="${main}" opacity="0.85"/>
+          <circle cx="32" cy="11" r="3" fill="${hi}"/>
+          <circle cx="10" cy="25" r="2.2" fill="${hi}"/>
+          <circle cx="54" cy="25" r="2.2" fill="${hi}"/>
+          <circle cx="32" cy="36" r="4.5" fill="#06101b" stroke="${hi}" stroke-width="1.5"/>
+          <circle cx="32" cy="36" r="2" fill="${core}"/>
+          <rect x="16" y="50" width="32" height="6" rx="2" fill="${main}"/>`,
+      R: `<path d="M14 14h8v6h6v-6h8v6h6v-6h8v14H14z" fill="${main}"/>
+          <rect x="18" y="28" width="28" height="20" rx="2" fill="${dark}" stroke="${main}" stroke-width="2.2"/>
+          <rect x="23" y="33" width="18" height="4" rx="1" fill="${hi}"/>
+          <rect x="22" y="40" width="20" height="4" rx="1" fill="#06101b"/>
+          <path d="M12 48h40l3 8H9z" fill="${main}"/>`,
+      B: `<path d="M32 9c8 8 13 18 11 28H21C19 27 24 17 32 9z" fill="${dark}" stroke="${main}" stroke-width="2.4"/>
+          <path d="M29 18l10 10" stroke="${hi}" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="32" cy="11" r="3" fill="${hi}"/>
+          <path d="M23 37h18l4 11H19z" fill="${main}" opacity="0.9"/>
+          <rect x="26" y="40" width="12" height="4" rx="2" fill="#06101b"/>
+          <rect x="16" y="50" width="32" height="6" rx="2" fill="${main}"/>`,
+      N: `<path d="M16 48l6-18-6-4 10-16 14 4 8 10-6 6 2 18z" fill="${dark}" stroke="${main}" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M22 30l8-13 10 3-4 12z" fill="${main}" opacity="0.88"/>
+          <rect x="33" y="20" width="6" height="3" rx="1" fill="${hi}"/>
+          <path d="M14 48h36l2 8H12z" fill="${main}"/>`,
+      P: `<circle cx="32" cy="19" r="9" fill="${dark}" stroke="${main}" stroke-width="2.4"/>
+          <rect x="27" y="17" width="10" height="4" rx="2" fill="${hi}"/>
+          <path d="M20 46l5-16h14l5 16z" fill="${main}" opacity="0.9"/>
+          <rect x="28" y="34" width="8" height="6" rx="1" fill="#06101b"/>
+          <rect x="16" y="48" width="32" height="7" rx="2" fill="${main}"/>`,
+    };
+    return `<svg class="mech" viewBox="0 0 64 64" aria-hidden="true">${shapes[type] || shapes.P}</svg>`;
+  }
+
+  /* =========================================================
+   * 3. CANVAS 2D VFX ENGINE
+   * ======================================================= */
+  const VFX = {
+    canvas: null, ctx: null, w: 360, h: 360,
+    items: [], floats: [], raf: null, _inited: false, _sync: null, _ro: null,
+    init() {
+      this.canvas = document.getElementById('fxCanvas');
+      if (!this.canvas) return;
+      if (this._inited) {
+        if (this._sync) this._sync();
+        return;
+      }
+      try {
+        this.ctx = this.canvas.getContext('2d');
+      } catch (_) {
+        this.ctx = null;
+        return;
+      }
+      if (!this.ctx) return;
+      const sync = () => {
+        const b = document.getElementById('board');
+        if (!b || !this.canvas || !this.ctx) return;
+        const bw = b.clientWidth || 360;
+        const bh = b.clientHeight || 360;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.w = bw;
+        this.h = bh;
+        this.canvas.width = Math.round(bw * dpr);
+        this.canvas.height = Math.round(bh * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      this._sync = sync;
+      this._inited = true;
+      sync();
+      if (window.ResizeObserver) {
+        this._ro = new ResizeObserver(sync);
+        const board = document.getElementById('board');
+        if (board) this._ro.observe(board);
+      }
+      window.addEventListener('resize', sync);
+      if (!this.raf) this.loop();
+    },
+    sync() { if (this._sync) this._sync(); },
+    center(r, c) {
+      const sq = this.w / 8;
+      return { x: (c + 0.5) * sq, y: (r + 0.5) * sq };
+    },
+    beam(r1, c1, r2, c2, color = '#fbbf24') {
+      const a = this.center(r1, c1), b = this.center(r2, c2);
+      this.items.push({ kind: 'beam', x1: a.x, y1: a.y, x2: b.x, y2: b.y, color, life: 1 });
+    },
+    ring(r, c, color = '#38bdf8', maxR = 40) {
+      const p = this.center(r, c);
+      this.items.push({ kind: 'ring', x: p.x, y: p.y, color, r: 6, maxR, life: 1 });
+    },
+    sparks(r, c, color = '#fbbf24', count = 10) {
+      const p = this.center(r, c);
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.1 + Math.random() * 2.5;
+        this.items.push({ kind: 'spark', x: p.x, y: p.y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, color, life: 1 });
+      }
+    },
+    text(r, c, msg, color = '#fff', dy = -10) {
+      const p = this.center(r, c);
+      this.floats.push({ x: p.x, y: p.y + dy, msg, color, life: 1 });
+    },
+    shake() {
+      const f = document.getElementById('boardFrame');
+      if (!f) return;
+      f.classList.remove('shake');
+      void f.offsetWidth;
+      f.classList.add('shake');
+    },
+    loop() {
+      this.raf = requestAnimationFrame(() => this.loop());
+      if (!this.ctx) return;
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, this.w, this.h);
+
+      // Armed attack / heal targeting line on touch
+      if (state && ui.armedAct && ui.selectedId && !state.gameOver) {
+        const att = unitById(ui.selectedId);
+        if (att && att.hp > 0) {
+          const a = this.center(att.r, att.c);
+          const b = this.center(ui.armedAct.toR, ui.armedAct.toC);
+          ctx.save();
+          ctx.strokeStyle = ui.armedAct.kind === 'heal'
+            ? 'rgba(74,222,128,0.92)'
+            : (ui.armedAct.ranged ? 'rgba(245,185,66,0.95)' : 'rgba(255,71,111,0.95)');
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      for (let i = this.items.length - 1; i >= 0; i--) {
+        const it = this.items[i];
+        it.life -= it.kind === 'beam' ? 0.065 : (it.kind === 'ring' ? 0.045 : 0.042);
+        if (it.life <= 0) { this.items.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, it.life);
+        if (it.kind === 'beam') {
+          ctx.strokeStyle = it.color;
+          ctx.lineWidth = 2 + it.life * 3.5;
+          ctx.shadowColor = it.color;
+          ctx.shadowBlur = 10;
+          ctx.beginPath(); ctx.moveTo(it.x1, it.y1); ctx.lineTo(it.x2, it.y2); ctx.stroke();
+        } else if (it.kind === 'ring') {
+          const rad = it.r + (1 - it.life) * it.maxR;
+          ctx.strokeStyle = it.color;
+          ctx.lineWidth = 2.8 * it.life;
+          ctx.beginPath(); ctx.arc(it.x, it.y, rad, 0, Math.PI * 2); ctx.stroke();
+        } else if (it.kind === 'spark') {
+          it.x += it.vx; it.y += it.vy; it.vx *= 0.94; it.vy *= 0.94;
+          ctx.fillStyle = it.color;
+          ctx.fillRect(it.x - 1.5, it.y - 1.5, 3, 3);
+        }
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.font = '900 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      for (let i = this.floats.length - 1; i >= 0; i--) {
+        const f = this.floats[i];
+        f.life -= 0.018;
+        f.y -= 0.5;
+        if (f.life <= 0) { this.floats.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4));
+        ctx.fillStyle = 'rgba(4,8,14,0.88)';
+        ctx.fillText(f.msg, f.x + 1, f.y + 1);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.msg, f.x, f.y);
+      }
+      ctx.restore();
+    }
+  };
+
+  /* =========================================================
+   * 4. GAME STATE & HELPERS
+   * ======================================================= */
+  let state = null;
+  let matchSeq = 0;
+  const ui = {
+    mode: 'ai',
+    diff: 'taktiker',
+    arena: 'orbital',
+    tab: 'mech',
+    techTab: 'P',
+    selectedId: null,
+    actions: [],
+    armedAct: null,
+    cmdMode: null,
+    cmdTargetSq: null,
+    aiBusy: false,
+    aiPreviewSq: null,
+  };
+
+  function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+  function sqId(r, c) { return FILES[c] + (8 - r); }
+  function isCtrl(r, c) { return CTRL_SET.has(`${r},${c}`); }
+  function isStormSq(r, c) { return r === 0 || r === 7 || c === 0 || c === 7; }
+  function unitAt(r, c) { return state.units.find(u => u.hp > 0 && u.r === r && u.c === c) || null; }
+  function unitById(id) { return state.units.find(u => u.id === id) || null; }
+  function hasTech(team, techId) { return state.techs[team].has(techId); }
+  function classTechCount(team, cls) { return TECHS[cls].filter(t => state.techs[team].has(t.id)).length; }
+  function techCost(team, cls, base) { return base + classTechCount(team, cls) * 25; }
+
+  function unitDmg(u, ranged) {
+    let base = DEFS[u.type].dmg;
+    if (u.type === 'Q' && ranged) base = 1;
+    if (u.type === 'R' && ranged) base = 1;
+    if (u.type === 'R' && !ranged && hasTech(u.team, 'r_bunk')) base += 1;
+    return base + u.dmgBonus + (u.level >= 3 ? 1 : 0);
+  }
+
+  function addLog(text, color = '#cbd5e1') {
+    state.log.unshift({ rd: state.round, text, color });
+    if (state.log.length > 50) state.log.pop();
+  }
+
+  function addGold(team, amt) {
+    state.gold[team] += amt;
+    state.earned[team] += amt;
+  }
+
+  function grantXp(u, amt) {
+    if (!u || u.hp <= 0 || u.level >= 3) return;
+    u.xp += amt;
+    while (u.level === 1 && u.xp >= 3) {
+      u.level = 2;
+      u.maxHp += 1;
+      u.hp = Math.min(u.maxHp, u.hp + 1);
+      addLog(`${u.team===1?'K1':'K2'} ${DEFS[u.type].name} → LEVEL 2 (+1 Max-HP)!`, '#fde68a');
+      VFX.text(u.r, u.c, 'LVL 2!', '#fde68a', -18);
+      VFX.ring(u.r, u.c, '#fde68a', 36);
+      AudioFX.lvl();
+    }
+    while (u.level === 2 && u.xp >= 7) {
+      u.level = 3;
+      u.maxHp += 1;
+      u.hp = Math.min(u.maxHp, u.hp + 1);
+      addLog(`${u.team===1?'K1':'K2'} ${DEFS[u.type].name} → LEVEL 3 (+1 Max-HP, +1 DMG)!`, '#fef08a');
+      VFX.text(u.r, u.c, 'LVL 3!', '#fef08a', -22);
+      VFX.ring(u.r, u.c, '#f59e0b', 46);
+      AudioFX.lvl();
+    }
+  }
+
+  function createUnit(type, team, r, c) {
+    const d = DEFS[type];
+    return {
+      id: ++state.uid,
+      type, team, r, c,
+      hp: d.hp, maxHp: d.hp,
+      shield: d.shield, maxShield: d.shield,
+      level: 1, xp: 0, dmgBonus: 0,
+      shCd: 0, empStun: 0, dmgLast: false,
+      kills: 0,
+    };
+  }
+
+  function startNewMatch() {
+    const isBlitz = ui.mode === 'blitz';
+    state = {
+      token: ++matchSeq,
+      uid: 0,
+      round: 1,
+      turn: 1,
+      overloadRound: isBlitz ? 10 : 16,
+      gold: { 1: isBlitz ? 150 : 70, 2: isBlitz ? 150 : 70 },
+      earned: { 1: isBlitz ? 150 : 70, 2: isBlitz ? 150 : 70 },
+      techs: { 1: new Set(), 2: new Set() },
+      cmdCd: { 1: { emp: 0, drop: 0 }, 2: { emp: 0, drop: 0 } },
+      stats: { kills: { 1: 0, 2: 0 }, shBroken: { 1: 0, 2: 0 } },
+      units: [],
+      log: [],
+      lastMove: null,
+      gameOver: false,
+      winner: null,
+      endReason: '',
+    };
+
+    const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+    for (let c = 0; c < 8; c++) {
+      state.units.push(createUnit(back[c], 2, 0, c));
+      state.units.push(createUnit('P', 2, 1, c));
+      state.units.push(createUnit('P', 1, 6, c));
+      state.units.push(createUnit(back[c], 1, 7, c));
+    }
+
+    ui.selectedId = null;
+    ui.actions = [];
+    ui.armedAct = null;
+    ui.cmdMode = null;
+    ui.cmdTargetSq = null;
+    ui.aiBusy = false;
+    ui.aiPreviewSq = null;
+    VFX.items = [];
+    VFX.floats = [];
+
+    document.getElementById('endOverlay').classList.add('hidden');
+    document.getElementById('promoOverlay').classList.add('hidden');
+    document.getElementById('rulesOverlay').classList.add('hidden');
+
+    addLog(isBlitz ? 'BLITZ-PROTOKOLL aktiv! Sturm ab Runde 10.' : 'Gefecht gestartet! Ziel: Gegnerischen König auf 0 HP.', '#38bdf8');
+    render();
+    VFX.sync();
+  }
+
+  /* =========================================================
+   * 5. ACTION GENERATION
+   * ======================================================= */
+  function getValidActions(u) {
+    const acts = [];
+    if (!u || u.hp <= 0) return acts;
+    const dirsOrth = [[1,0],[-1,0],[0,1],[0,-1]];
+    const dirsDiag = [[1,1],[1,-1],[-1,1],[-1,-1]];
+    const dirsAll  = [...dirsOrth, ...dirsDiag];
+
+    if (u.type === 'P') {
+      const f = u.team === 1 ? -1 : 1;
+      const home = u.team === 1 ? 6 : 1;
+      const maxSteps = (u.r === home || hasTech(u.team, 'p_dash')) ? 2 : 1;
+      for (let s = 1; s <= maxSteps; s++) {
+        const nr = u.r + f * s;
+        if (!inBounds(nr, u.c) || unitAt(nr, u.c)) break;
+        acts.push({ kind: 'move', toR: nr, toC: u.c, ranged: false });
+      }
+      for (const dc of [-1, 1]) {
+        const nr = u.r + f, nc = u.c + dc;
+        if (!inBounds(nr, nc)) continue;
+        const t = unitAt(nr, nc);
+        if (t && t.team !== u.team) acts.push({ kind: 'atk', toR: nr, toC: nc, ranged: false, targetId: t.id });
+      }
+    } else if (u.type === 'N') {
+      const jumps = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+      for (const [dr, dc] of jumps) {
+        const nr = u.r + dr, nc = u.c + dc;
+        if (!inBounds(nr, nc)) continue;
+        const t = unitAt(nr, nc);
+        if (!t) acts.push({ kind: 'move', toR: nr, toC: nc, ranged: false });
+        else if (t.team !== u.team) acts.push({ kind: 'atk', toR: nr, toC: nc, ranged: false, targetId: t.id });
+      }
+    } else if (u.type === 'B') {
+      const canSnipe = hasTech(u.team, 'b_snipe');
+      const canMend = hasTech(u.team, 'b_mend');
+      const maxRange = canSnipe ? 6 : 4;
+      for (const [dr, dc] of dirsDiag) {
+        let blockers = 0;
+        for (let s = 1; s <= 7; s++) {
+          const nr = u.r + dr*s, nc = u.c + dc*s;
+          if (!inBounds(nr, nc)) break;
+          const t = unitAt(nr, nc);
+          if (!t) {
+            if (blockers === 0) acts.push({ kind: 'move', toR: nr, toC: nc, ranged: false });
+          } else {
+            if (s <= maxRange) {
+              if (t.team !== u.team && (blockers === 0 || (canSnipe && blockers === 1))) {
+                acts.push({ kind: 'atk', toR: nr, toC: nc, ranged: true, targetId: t.id });
+              } else if (t.team === u.team && canMend && blockers === 0 && t.hp < t.maxHp) {
+                acts.push({ kind: 'heal', toR: nr, toC: nc, ranged: true, targetId: t.id });
+              }
+            }
+            blockers++;
+            if (!canSnipe || blockers >= 2) break;
+          }
+        }
+      }
+    } else if (u.type === 'R') {
+      const hasArt = hasTech(u.team, 'r_art');
+      for (const [dr, dc] of dirsOrth) {
+        for (let s = 1; s <= 7; s++) {
+          const nr = u.r + dr*s, nc = u.c + dc*s;
+          if (!inBounds(nr, nc)) break;
+          const t = unitAt(nr, nc);
+          if (!t) acts.push({ kind: 'move', toR: nr, toC: nc, ranged: false });
+          else {
+            if (t.team !== u.team && (s === 1 || (hasArt && s <= 4))) {
+              acts.push({ kind: 'atk', toR: nr, toC: nc, ranged: s > 1, targetId: t.id });
+            }
+            break;
+          }
+        }
+      }
+    } else if (u.type === 'Q') {
+      for (const [dr, dc] of dirsAll) {
+        for (let s = 1; s <= 7; s++) {
+          const nr = u.r + dr*s, nc = u.c + dc*s;
+          if (!inBounds(nr, nc)) break;
+          const t = unitAt(nr, nc);
+          if (!t) acts.push({ kind: 'move', toR: nr, toC: nc, ranged: false });
+          else {
+            if (t.team !== u.team && s <= 3) acts.push({ kind: 'atk', toR: nr, toC: nc, ranged: s > 1, targetId: t.id });
+            break;
+          }
+        }
+      }
+    } else if (u.type === 'K') {
+      for (const [dr, dc] of dirsAll) {
+        const nr = u.r + dr, nc = u.c + dc;
+        if (!inBounds(nr, nc)) continue;
+        const t = unitAt(nr, nc);
+        if (!t) acts.push({ kind: 'move', toR: nr, toC: nc, ranged: false });
+        else if (t.team !== u.team) acts.push({ kind: 'atk', toR: nr, toC: nc, ranged: false, targetId: t.id });
+      }
+    }
+
+    return acts;
+  }
+
+  /* =========================================================
+   * 6. SHARED COMBAT SIMULATION
+   * ======================================================= */
+  function simulateAction(att, act, apply = false) {
+    if (!att || att.hp <= 0) return null;
+    if (act.kind === 'heal') {
+      const tgt = unitById(act.targetId);
+      if (!tgt || tgt.hp <= 0) return null;
+      const healAmt = Math.min(1, tgt.maxHp - tgt.hp);
+      if (apply) {
+        state.lastMove = { fromR: att.r, fromC: att.c, toR: tgt.r, toC: tgt.c };
+        tgt.hp += healAmt;
+        VFX.beam(att.r, att.c, tgt.r, tgt.c, '#4ade80');
+        VFX.ring(tgt.r, tgt.c, '#4ade80', 34);
+        VFX.text(tgt.r, tgt.c, `+${healAmt} HP`, '#4ade80', -14);
+        AudioFX.heal();
+        addLog(`${att.team===1?'K1':'K2'} Läufer heilt ${DEFS[tgt.type].name} (+${healAmt} HP).`, '#4ade80');
+      }
+      return { healAmt, targetId: tgt.id, hpToDef: 0, shToDef: 0, hpToAtt: 0, shToAtt: 0, defKilled: false, attKilled: false };
+    }
+
+    const def = unitById(act.targetId);
+    if (!def || def.hp <= 0) return null;
+
+    const dmg = unitDmg(att, act.ranged);
+    const phaseUsed =
+      (att.type === 'N' && hasTech(att.team, 'n_phase')) ||
+      (att.type === 'Q' && hasTech(att.team, 'q_phase'));
+    const empAmt =
+      (att.type === 'B' && act.ranged && hasTech(att.team, 'b_emp')) ||
+      (att.type === 'Q' && act.ranged && hasTech(att.team, 'q_emp')) ? 2 : 0;
+    const isPush = att.type === 'R' && !act.ranged && hasTech(att.team, 'r_push');
+
+    let shToDef = 0, hpToDef = 0, shieldBroken = false, empApplied = false;
+    let pushDest = null, pushCollision = false;
+
+    if (phaseUsed) {
+      hpToDef = dmg;
+    } else if (empAmt > 0 && def.shield > 0) {
+      shToDef = Math.min(def.shield, empAmt + 1);
+      empApplied = true;
+      if (shToDef >= def.shield && def.maxShield > 0) shieldBroken = true;
+    } else if (def.shield > 0) {
+      shToDef = 1;
+      if (def.shield - shToDef === 0) shieldBroken = true;
+      if (empAmt > 0) empApplied = true;
+    } else {
+      hpToDef = dmg;
+      if (empAmt > 0) empApplied = true;
+    }
+
+    if (isPush && def.hp - hpToDef > 0) {
+      const dr = Math.sign(def.r - att.r);
+      const dc = Math.sign(def.c - att.c);
+      const pr = def.r + dr, pc = def.c + dc;
+      if (inBounds(pr, pc) && !unitAt(pr, pc)) pushDest = { r: pr, c: pc };
+      else { pushCollision = true; hpToDef += 1; }
+    }
+
+    const defKilled = (def.hp - hpToDef) <= 0;
+
+    let shToAtt = 0, hpToAtt = 0, attShieldBroken = false, attEmp = false;
+    const counterTriggers = !act.ranged && !defKilled && def.empStun === 0 && !isPush;
+    if (counterTriggers) {
+      const defKemp = def.type === 'K' && hasTech(def.team, 'k_emp');
+      if (att.shield > 0) {
+        shToAtt = Math.min(att.shield, defKemp ? 2 : 1);
+        if (att.shield - shToAtt === 0) attShieldBroken = true;
+      } else {
+        hpToAtt = 1;
+      }
+      if (defKemp) attEmp = true;
+    }
+
+    let mineDmg = 0;
+    if (defKilled && def.type === 'P' && hasTech(def.team, 'p_mine') && !act.ranged) {
+      mineDmg = 1;
+      hpToAtt += 1;
+    }
+
+    const attKilled = (att.hp - hpToAtt) <= 0;
+
+    const res = {
+      targetId: def.id,
+      dmg, phaseUsed, empAmt, isPush,
+      shToDef, hpToDef, shieldBroken, empApplied,
+      pushDest, pushCollision, defKilled,
+      counterTriggers, shToAtt, hpToAtt, attShieldBroken, attEmp,
+      mineDmg, attKilled,
+    };
+
+    if (!apply) return res;
+
+    state.lastMove = { fromR: att.r, fromC: att.c, toR: def.r, toC: def.c };
+
+    if (act.ranged) VFX.beam(att.r, att.c, def.r, def.c, empAmt > 0 ? '#c084fc' : (phaseUsed ? '#f43f5e' : '#fbbf24'));
+    else VFX.ring(def.r, def.c, phaseUsed ? '#f43f5e' : '#fbbf24', 34);
+
+    def.shield = Math.max(0, def.shield - shToDef);
+    def.hp = Math.max(0, def.hp - hpToDef);
+    if (!(def.type === 'Q' && hasTech(def.team, 'q_cloak'))) def.dmgLast = true;
+    if (empApplied) {
+      def.empStun = 1;
+      AudioFX.emp();
+      VFX.text(def.r, def.c, 'EMP!', '#e9d5ff', -24);
+    }
+    if (shToDef > 0) {
+      VFX.sparks(def.r, def.c, '#38bdf8', 10);
+      if (shieldBroken) {
+        def.shCd = 2;
+        state.stats.shBroken[att.team]++;
+        addGold(att.team, 15);
+        AudioFX.brk();
+        VFX.ring(def.r, def.c, '#38bdf8', 50);
+        VFX.text(def.r, def.c, 'BRUCH! +15G', '#7dd3fc', -18);
+        addLog(`SCHILDBRUCH an ${def.team===1?'K1':'K2'} ${DEFS[def.type].name}! +15G.`, '#38bdf8');
+      } else {
+        AudioFX.shield();
+        VFX.text(def.r, def.c, `-${shToDef}S`, '#7dd3fc', -10);
+      }
+    }
+    if (hpToDef > 0) {
+      AudioFX.hit();
+      VFX.sparks(def.r, def.c, '#fb7185', 12);
+      VFX.shake();
+      VFX.text(def.r, def.c, `-${hpToDef} HP${pushCollision ? '!' : ''}`, '#fda4af', -6);
+    }
+    if (pushDest) {
+      def.r = pushDest.r;
+      def.c = pushDest.c;
+      VFX.text(def.r, def.c, 'STOSS!', '#fde68a', -26);
+    }
+
+    if (shToAtt > 0 || hpToAtt > 0) {
+      att.shield = Math.max(0, att.shield - shToAtt);
+      att.hp = Math.max(0, att.hp - hpToAtt);
+      if (!(att.type === 'Q' && hasTech(att.team, 'q_cloak'))) att.dmgLast = true;
+      if (attEmp) att.empStun = 1;
+      if (attShieldBroken) {
+        att.shCd = 2;
+        state.stats.shBroken[def.team]++;
+        addGold(def.team, 15);
+        VFX.text(att.r, att.c, 'BRUCH! +15G', '#7dd3fc', -20);
+      } else if (shToAtt > 0) {
+        VFX.text(att.r, att.c, `-${shToAtt}S`, '#7dd3fc', -12);
+      }
+      if (hpToAtt > 0) {
+        VFX.text(att.r, att.c, mineDmg > 0 ? `MINE -${hpToAtt}` : `-${hpToAtt} HP`, '#fb7185', -10);
+      }
+    }
+
+    const attName = `${att.team===1?'K1':'K2'} ${DEFS[att.type].name}`;
+    const defName = `${def.team===1?'K1':'K2'} ${DEFS[def.type].name}`;
+
+    if (defKilled) {
+      const killGold = Math.max(5, Math.round(DEFS[def.type].val * 0.6));
+      addGold(att.team, killGold);
+      state.stats.kills[att.team]++;
+      att.kills++;
+      addLog(`${attName} zerstört ${defName} (+${killGold}G).`, att.team === 1 ? '#38bdf8' : '#ff476f');
+      VFX.sparks(def.r, def.c, '#f59e0b', 18);
+      if (!act.ranged && !attKilled && !isPush) {
+        att.r = def.r;
+        att.c = def.c;
+      }
+      if (!attKilled) grantXp(att, 2);
+    } else {
+      addLog(`${attName} → ${defName} (${shToDef>0?`-${shToDef}S `:''}${hpToDef>0?`-${hpToDef}HP`:''}).`, '#cbd5e1');
+      if (!attKilled) grantXp(att, 1);
+    }
+
+    if (attKilled) {
+      state.stats.kills[def.team]++;
+      addLog(`${attName} durch Konter/Mine zerstört!`, '#fb7185');
+    }
+
+    if (att.type === 'N' && !attKilled && hasTech(att.team, 'n_shock')) {
+      applyKnightShockwave(att);
+    }
+
+    checkVictory();
+    return res;
+  }
+
+  function applyKnightShockwave(u) {
+    let hit = 0;
+    for (const e of state.units) {
+      if (e.hp > 0 && e.team !== u.team && Math.max(Math.abs(e.r - u.r), Math.abs(e.c - u.c)) <= 1) {
+        hit++;
+        if (e.shield > 0) {
+          e.shield -= 1;
+          if (e.shield === 0) { e.shCd = 2; state.stats.shBroken[u.team]++; addGold(u.team, 15); }
+        } else {
+          e.hp = Math.max(0, e.hp - 1);
+          if (e.hp === 0) { state.stats.kills[u.team]++; u.kills++; }
+        }
+        e.dmgLast = true;
+        VFX.text(e.r, e.c, 'SCHOCK!', '#fde68a', -16);
+      }
+    }
+    if (hit > 0) {
+      VFX.ring(u.r, u.c, '#f59e0b', 62);
+      addLog(`Schockwelle trifft ${hit} Feind(e)!`, '#fde68a');
+    }
+  }
+
+  /* =========================================================
+   * 7. PROMOTION, UPGRADES, TECHS, COMMANDER STRIKES
+   * ======================================================= */
+  function tryPromote(u, isAi) {
+    if (!u || u.hp <= 0 || u.type !== 'P') return false;
+    const goalRow = u.team === 1 ? 0 : 7;
+    if (u.r !== goalRow) return false;
+    if (isAi) { applyPromotion(u, 'Q'); return false; }
+
+    const grid = document.getElementById('promoGrid');
+    grid.innerHTML = '';
+    for (const t of ['Q', 'R', 'N', 'B']) {
+      const btn = document.createElement('button');
+      btn.style.cssText = 'padding:12px 8px;display:flex;align-items:center;gap:8px;justify-content:center;font-weight:900;font-size:0.82rem;min-height:52px;';
+      btn.innerHTML = `<span style="width:32px;height:32px;display:grid;place-items:center">${mechSvg(t, u.team)}</span><span>${DEFS[t].name}</span>`;
+      btn.onclick = () => {
+        applyPromotion(u, t);
+        document.getElementById('promoOverlay').classList.add('hidden');
+        if (!state.gameOver) endTurn(); else render();
+      };
+      grid.appendChild(btn);
+    }
+    document.getElementById('promoOverlay').classList.remove('hidden');
+    return true;
+  }
+
+  function applyPromotion(u, newType) {
+    const bonusHp = Math.max(0, u.maxHp - DEFS.P.hp);
+    const oldHp = u.hp;
+    u.type = newType;
+    u.maxHp = DEFS[newType].hp + bonusHp;
+    u.hp = Math.min(u.maxHp, oldHp + 2);
+    VFX.ring(u.r, u.c, '#fde68a', 48);
+    VFX.text(u.r, u.c, `→ ${DEFS[newType].name.toUpperCase()}!`, '#fde68a', -18);
+    AudioFX.lvl();
+    addLog(`${u.team===1?'K1':'K2'} Bauer → ${DEFS[newType].name}!`, '#fde68a');
+  }
+
+  function buyUnitUpgrade(u, kind) {
+    if (!state || state.gameOver || !u || u.hp <= 0 || u.team !== state.turn || ui.aiBusy) return;
+    if (kind === 'repair' && state.gold[u.team] >= 20 && u.hp < u.maxHp) {
+      state.gold[u.team] -= 20; u.hp += 1; AudioFX.heal();
+      VFX.text(u.r, u.c, '+1 HP', '#4ade80', -14);
+      addLog(`Reparatur an ${DEFS[u.type].name} (+1 HP).`, '#4ade80');
+    } else if (kind === 'shield' && state.gold[u.team] >= 25 && u.maxShield < 6) {
+      state.gold[u.team] -= 25; u.maxShield += 1; u.shield = Math.min(u.maxShield, u.shield + 1);
+      AudioFX.shield(); VFX.ring(u.r, u.c, '#38bdf8', 32);
+      VFX.text(u.r, u.c, '+1 SCHILD', '#7dd3fc', -14);
+      addLog(`Schild-Modul an ${DEFS[u.type].name} (+1 Max-S).`, '#38bdf8');
+    } else if (kind === 'dmg' && state.gold[u.team] >= 35 && u.dmgBonus < 2) {
+      state.gold[u.team] -= 35; u.dmgBonus += 1; AudioFX.click();
+      VFX.text(u.r, u.c, '+1 DMG', '#fbbf24', -14);
+      addLog(`Kalibrierung an ${DEFS[u.type].name} (+1 DMG).`, '#fde68a');
+    } else if (kind === 'xp' && state.gold[u.team] >= 30 && u.level < 3) {
+      state.gold[u.team] -= 30; AudioFX.click();
+      grantXp(u, 2);
+      addLog(`Training für ${DEFS[u.type].name} (+2 XP).`, '#fde68a');
+    } else return;
+    ui.actions = getValidActions(u);
+    render();
+  }
+
+  function buyTech(team, cls, techId) {
+    if (!state || state.gameOver || state.techs[team].has(techId)) return false;
+    const def = TECHS[cls].find(t => t.id === techId);
+    if (!def) return false;
+    const cost = techCost(team, cls, def.cost);
+    if (state.gold[team] < cost) return false;
+    state.gold[team] -= cost;
+    state.techs[team].add(techId);
+
+    for (const u of state.units) {
+      if (u.hp <= 0 || u.team !== team || u.type !== cls) continue;
+      if (techId === 'p_wall')  { u.maxShield = Math.min(6, u.maxShield + 1); u.shield = Math.min(u.maxShield, u.shield + 1); }
+      if (techId === 'n_armor') { u.maxShield = Math.min(6, u.maxShield + 2); u.shield = Math.min(u.maxShield, u.shield + 2); }
+      if (techId === 'r_bunk')  { u.maxShield = Math.min(6, u.maxShield + 2); u.shield = Math.min(u.maxShield, u.shield + 2); }
+      if (techId === 'q_cloak') { u.maxShield = Math.min(6, u.maxShield + 2); u.shield = Math.min(u.maxShield, u.shield + 2); }
+      if (techId === 'k_cmd')   { u.maxShield = Math.min(7, u.maxShield + 2); u.shield = Math.min(u.maxShield, u.shield + 2); }
+      VFX.ring(u.r, u.c, '#38bdf8', 28);
+    }
+
+    AudioFX.lvl();
+    addLog(`${team===1?'K1':'K2'} [${DEFS[cls].name}] ${def.name} (${cost}G)!`, team === 1 ? '#38bdf8' : '#ff476f');
+    if (ui.selectedId) {
+      const sel = unitById(ui.selectedId);
+      if (sel && sel.team === state.turn) ui.actions = getValidActions(sel);
+    }
+    return true;
+  }
+
+  function execCmdStrike(team, kind, r, c) {
+    if (!state || state.gameOver) return false;
+    if (kind === 'emp') {
+      if (state.gold[team] < 45 || state.cmdCd[team].emp > 0) return false;
+      state.gold[team] -= 45;
+      state.cmdCd[team].emp = 4;
+      VFX.ring(r, c, '#a855f7', 96);
+      VFX.sparks(r, c, '#c084fc', 16);
+      AudioFX.emp();
+      for (const u of state.units) {
+        if (u.hp > 0 && u.team !== team && Math.max(Math.abs(u.r - r), Math.abs(u.c - c)) <= 1) {
+          const hadShield = u.shield > 0;
+          u.shield = Math.max(0, u.shield - 2);
+          u.empStun = 1;
+          u.dmgLast = true;
+          if (hadShield && u.shield === 0 && u.maxShield > 0) {
+            u.shCd = 2; state.stats.shBroken[team]++; addGold(team, 15);
+            VFX.text(u.r, u.c, 'BRUCH! +15G', '#7dd3fc', -26);
+          }
+          VFX.text(u.r, u.c, 'EMP!', '#e9d5ff', -14);
+        }
+      }
+      addLog(`${team===1?'K1':'K2'} ORBITAL-EMP auf ${sqId(r, c)}!`, '#c084fc');
+      return true;
+    } else if (kind === 'drop') {
+      const tgt = unitAt(r, c);
+      if (!tgt || tgt.team !== team || state.gold[team] < 40 || state.cmdCd[team].drop > 0) return false;
+      state.gold[team] -= 40;
+      state.cmdCd[team].drop = 4;
+      tgt.hp = Math.min(tgt.maxHp, tgt.hp + 2);
+      tgt.shield = Math.min(tgt.maxShield, tgt.shield + 2);
+      tgt.empStun = 0;
+      grantXp(tgt, 1);
+      VFX.ring(r, c, '#4ade80', 52);
+      VFX.text(r, c, '+2HP/+2S', '#86efac', -18);
+      AudioFX.heal();
+      addLog(`${team===1?'K1':'K2'} DROP auf ${DEFS[tgt.type].name} (${sqId(r, c)})!`, '#4ade80');
+      return true;
+    }
+    return false;
+  }
+
+  /* =========================================================
+   * 8. TURN FLOW & VICTORY
+   * ======================================================= */
+  function checkVictory() {
+    if (state.gameOver) return;
+    const k1 = state.units.find(u => u.team === 1 && u.type === 'K' && u.hp > 0);
+    const k2 = state.units.find(u => u.team === 2 && u.type === 'K' && u.hp > 0);
+    if (!k1 || !k2) {
+      state.gameOver = true;
+      state.winner = k1 ? 1 : 2;
+      state.endReason = k1 ? 'Gegnerischer König zerstört!' : 'Dein König wurde zerstört!';
+      if (state.winner === 1) AudioFX.win(); else AudioFX.lose();
+      showEndModal();
+    }
+  }
+
+  function showEndModal() {
+    const tEl = document.getElementById('endTitle');
+    tEl.textContent = ui.mode === 'pvp' ? `SPIELER ${state.winner} SIEGT!` : (state.winner === 1 ? 'SIEG!' : 'NIEDERLAGE');
+    tEl.style.color = state.winner === 1 ? '#38bdf8' : '#ff476f';
+    document.getElementById('endReason').textContent = `${state.endReason} (${state.round} Rd.)`;
+    const mvp = [...state.units].sort((a, b) => (b.kills * 3 + b.level) - (a.kills * 3 + a.level))[0];
+    document.getElementById('endStats').innerHTML = `
+      <div style="background:rgba(7,12,20,0.7);border:1px solid var(--border);border-radius:7px;padding:7px 4px;font-size:0.65rem">
+        <div style="font-size:0.95rem;font-weight:900;color:#4ade80">${state.stats.kills[1]}/${state.stats.kills[2]}</div><div style="color:var(--muted)">Kills</div>
+      </div>
+      <div style="background:rgba(7,12,20,0.7);border:1px solid var(--border);border-radius:7px;padding:7px 4px;font-size:0.65rem">
+        <div style="font-size:0.95rem;font-weight:900;color:#fde68a">${state.earned[1]}G</div><div style="color:var(--muted)">Gold</div>
+      </div>
+      <div style="background:rgba(7,12,20,0.7);border:1px solid var(--border);border-radius:7px;padding:7px 4px;font-size:0.65rem">
+        <div style="font-size:0.78rem;font-weight:900;color:${mvp && mvp.team===2 ? '#ff476f' : '#38bdf8'}">${mvp ? DEFS[mvp.type].name : '—'}</div><div style="color:var(--muted)">MVP</div>
+      </div>`;
+    document.getElementById('endOverlay').classList.remove('hidden');
+  }
+
+  function endTurn() {
+    if (!state || state.gameOver) return;
+    const finishing = state.turn;
+    for (const u of state.units) {
+      if (u.hp <= 0 || u.team !== finishing) continue;
+      if (isCtrl(u.r, u.c)) {
+        addGold(finishing, 10);
+        grantXp(u, 1);
+        VFX.text(u.r, u.c, '+10G +1XP', '#fde68a', -12);
+      }
+      u.empStun = 0;
+    }
+
+    if (hasTech(finishing, 'k_cmd')) {
+      const king = state.units.find(u => u.hp > 0 && u.team === finishing && u.type === 'K');
+      if (king) {
+        for (const u of state.units) {
+          if (u.hp > 0 && u.team === finishing && u.id !== king.id && Math.max(Math.abs(u.r - king.r), Math.abs(u.c - king.c)) <= 1) grantXp(u, 1);
+        }
+      }
+    }
+
+    addGold(finishing, 10);
+    state.turn = finishing === 1 ? 2 : 1;
+    if (state.turn === 1) {
+      state.round += 1;
+      if (state.round >= state.overloadRound) {
+        if (state.round === state.overloadRound) {
+          addLog('⚡ STURM AKTIV! Keine Schild-Regen & Rand brennt!', '#fb923c');
+        }
+        for (const u of state.units) {
+          if (u.hp > 0 && isStormSq(u.r, u.c)) {
+            if (u.shield > 0) u.shield -= 1;
+            else u.hp = Math.max(0, u.hp - 1);
+            u.dmgLast = true;
+            VFX.text(u.r, u.c, 'STURM -1', '#fb923c', -16);
+          }
+        }
+      }
+    }
+
+    const active = state.turn;
+    const overloaded = state.round >= state.overloadRound;
+    if (state.cmdCd[active].emp > 0) state.cmdCd[active].emp--;
+    if (state.cmdCd[active].drop > 0) state.cmdCd[active].drop--;
+
+    for (const u of state.units) {
+      if (u.hp <= 0 || u.team !== active) continue;
+      if (u.shCd > 0) u.shCd--;
+      if (!overloaded && u.maxShield > 0 && u.shield < u.maxShield && !u.dmgLast && u.shCd === 0 && u.empStun === 0) {
+        u.shield += 1;
+        VFX.text(u.r, u.c, '+1S', '#38bdf8', -14);
+      }
+      u.dmgLast = false;
+    }
+
+    if (!overloaded && hasTech(active, 'k_aura')) {
+      const king = state.units.find(u => u.hp > 0 && u.team === active && u.type === 'K');
+      if (king) {
+        for (const u of state.units) {
+          if (u.hp > 0 && u.team === active && u.id !== king.id && u.maxShield > 0 && u.shield < u.maxShield && Math.max(Math.abs(u.r - king.r), Math.abs(u.c - king.c)) <= 1) {
+            u.shield += 1;
+            VFX.ring(u.r, u.c, '#38bdf8', 26);
+          }
+        }
+      }
+    }
+
+    ui.selectedId = null;
+    ui.actions = [];
+    ui.armedAct = null;
+    ui.cmdMode = null;
+    ui.cmdTargetSq = null;
+
+    checkVictory();
+    render();
+
+    if (!state.gameOver && ui.mode !== 'pvp' && state.turn === 2) {
+      ui.aiBusy = true;
+      const tok = state.token;
+      setTimeout(() => { if (state && state.token === tok) runAi(); }, 460);
+    }
+  }
+
+  /* =========================================================
+   * 9. TACTICAL AI
+   * ======================================================= */
+  function runAi() {
+    if (!state || state.gameOver || state.turn !== 2) { ui.aiBusy = false; return; }
+    const tok = state.token;
+    const isEasy = ui.diff === 'rekrut';
+    const isHard = ui.diff === 'grossmeister';
+
+    const p1Shields = state.units.filter(u => u.hp > 0 && u.team === 1 && u.maxShield > 0).length;
+    const aiKing = state.units.find(u => u.hp > 0 && u.team === 2 && u.type === 'K');
+    if (aiKing && aiKing.hp < aiKing.maxHp && state.gold[2] >= 20) {
+      state.gold[2] -= 20; aiKing.hp += 1;
+      addLog('KI repariert König (+1 HP).', '#ff476f');
+    }
+    if (!isEasy && state.gold[2] >= 35) {
+      const want = p1Shields >= 2
+        ? [['B','b_emp'], ['N','n_phase'], ['Q','q_emp'], ['K','k_aura'], ['R','r_art'], ['P','p_wall']]
+        : [['P','p_wall'], ['R','r_art'], ['N','n_shock'], ['K','k_aura'], ['B','b_snipe'], ['Q','q_cloak']];
+      for (const [cls, tid] of want) {
+        if (!hasTech(2, tid) && Math.random() < (isHard ? 0.72 : 0.45)) {
+          if (buyTech(2, cls, tid)) break;
+        }
+      }
+    }
+
+    if (!isEasy && state.cmdCd[2].emp === 0 && state.gold[2] >= 45 && Math.random() < (isHard ? 0.65 : 0.35)) {
+      let bestSq = null, bestScore = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const hits = state.units.filter(u => u.hp > 0 && u.team === 1 && Math.max(Math.abs(u.r-r), Math.abs(u.c-c)) <= 1);
+          const sc = hits.reduce((s, h) => s + (h.shield > 0 ? 2 : 1) + (h.type === 'K' ? 2 : 0), 0);
+          if (hits.length >= 2 && sc > bestScore) { bestScore = sc; bestSq = { r, c }; }
+        }
+      }
+      if (bestSq && bestScore >= 4) execCmdStrike(2, 'emp', bestSq.r, bestSq.c);
+    }
+
+    const myUnits = state.units.filter(u => u.hp > 0 && u.team === 2);
+    const candidates = [];
+    for (const u of myUnits) {
+      for (const a of getValidActions(u)) {
+        let score = 0;
+        if (a.kind === 'atk') {
+          const sim = simulateAction(u, a, false);
+          const def = unitById(a.targetId);
+          if (sim && def) {
+            score += sim.hpToDef * 16 + sim.shToDef * 9;
+            if (sim.defKilled) score += def.type === 'K' ? 5000 : DEFS[def.type].val * 2.2;
+            if (sim.shieldBroken) score += 26;
+            if (sim.empApplied) score += 12;
+            if (sim.attKilled) score -= u.type === 'K' ? 4000 : DEFS[u.type].val * 2.0;
+            score -= sim.hpToAtt * 10 + sim.shToAtt * 4;
+            if (def.type === 'K') score += 32;
+          }
+        } else if (a.kind === 'heal') {
+          const tgt = unitById(a.targetId);
+          score += tgt && tgt.type === 'K' ? 34 : 18;
+        } else {
+          if (isCtrl(a.toR, a.toC)) score += 18;
+          if (u.type === 'P') score += (a.toR - u.r) * 5 + (a.toR === 7 ? 50 : 0);
+          if (u.type === 'K' && isStormSq(a.toR, a.toC) && state.round >= state.overloadRound - 2) score -= 24;
+          const p1King = state.units.find(x => x.hp > 0 && x.team === 1 && x.type === 'K');
+          if (p1King && u.type !== 'K') {
+            const oldD = Math.abs(u.r - p1King.r) + Math.abs(u.c - p1King.c);
+            const newD = Math.abs(a.toR - p1King.r) + Math.abs(a.toC - p1King.c);
+            score += (oldD - newD) * 1.8;
+          }
+          if (state.round >= state.overloadRound && isStormSq(u.r, u.c) && !isStormSq(a.toR, a.toC)) score += 22;
+        }
+        score += Math.random() * (isEasy ? 26 : (isHard ? 2.5 : 8));
+        candidates.push({ u, a, score });
+      }
+    }
+
+    candidates.sort((x, y) => y.score - x.score);
+    const best = candidates[0];
+    if (!best) { ui.aiBusy = false; endTurn(); return; }
+
+    ui.aiPreviewSq = `${best.a.toR},${best.a.toC}`;
+    render();
+
+    setTimeout(() => {
+      if (!state || state.token !== tok || state.gameOver || state.turn !== 2) {
+        ui.aiPreviewSq = null; ui.aiBusy = false;
+        return;
+      }
+      try {
+        if (best.a.kind === 'move') {
+          state.lastMove = { fromR: best.u.r, fromC: best.u.c, toR: best.a.toR, toC: best.a.toC };
+          best.u.r = best.a.toR;
+          best.u.c = best.a.toC;
+          AudioFX.step();
+          if (best.u.type === 'N' && hasTech(2, 'n_shock')) applyKnightShockwave(best.u);
+          tryPromote(best.u, true);
+        } else {
+          simulateAction(best.u, best.a, true);
+          if (!state.gameOver && best.u.hp > 0) tryPromote(best.u, true);
+        }
+      } finally {
+        ui.aiPreviewSq = null;
+        ui.aiBusy = false;
+        if (state && state.token === tok) {
+          if (!state.gameOver) endTurn(); else render();
+        }
+      }
+    }, 320);
+  }
+
+  /* =========================================================
+   * 10. RENDERING (MOBILE 9:16)
+   * ======================================================= */
+  function renderKingGauge(elId, team) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.innerHTML = '';
+    const k = state.units.find(u => u.team === team && u.type === 'K');
+    if (!k) return;
+    const ratio = k.hp / Math.max(1, k.maxHp);
+    for (let i = 0; i < k.maxHp; i++) {
+      const s = document.createElement('span');
+      s.className = 'ms';
+      if (i < k.hp) {
+        s.classList.add('h');
+        if (ratio <= 0.35) s.classList.add('low');
+        else if (ratio <= 0.65) s.classList.add('mid');
+      }
+      el.appendChild(s);
+    }
+    for (let i = 0; i < k.maxShield; i++) {
+      const s = document.createElement('span');
+      s.className = 'ms';
+      if (i < k.shield) s.classList.add('s');
+      el.appendChild(s);
+    }
+  }
+
+  function unitBadges(u) {
+    const out = [];
+    for (const t of TECHS[u.type]) {
+      if (state.techs[u.team].has(t.id)) out.push({ code: t.code, cls: t.id.includes('emp') ? 'emp' : '' });
+    }
+    if (u.empStun > 0) out.push({ code: 'EMP', cls: 'emp' });
+    if (u.shCd > 0) out.push({ code: `S${u.shCd}`, cls: 'brk' });
+    return out;
+  }
+
+  function executeArmedAction() {
+    if (!state || state.gameOver || ui.aiBusy) return;
+    const sel = ui.selectedId ? unitById(ui.selectedId) : null;
+    if (!sel || !ui.armedAct) return;
+    const act = ui.armedAct;
+    ui.armedAct = null;
+    simulateAction(sel, act, true);
+    if (!state.gameOver && sel.hp > 0 && tryPromote(sel, false)) { render(); return; }
+    if (!state.gameOver) endTurn(); else render();
+  }
+
+  function executeArmedStrike() {
+    if (!state || state.gameOver || ui.aiBusy || !ui.cmdMode || !ui.cmdTargetSq) return;
+    const [r, c] = ui.cmdTargetSq.split(',').map(Number);
+    if (execCmdStrike(state.turn, ui.cmdMode, r, c)) {
+      ui.cmdMode = null;
+      ui.cmdTargetSq = null;
+      checkVictory();
+      render();
+    }
+  }
+
+  function render() {
+    if (!state) return;
+    const overloaded = state.round >= state.overloadRound;
+
+    // Top HUD
+    document.getElementById('roundTxt').textContent = `RD ${state.round}`;
+    document.getElementById('ovlBadge').classList.toggle('hidden', !overloaded);
+    document.getElementById('boardFrame').classList.toggle('overload-frame', overloaded);
+    document.getElementById('p1GoldTxt').textContent = `${state.gold[1]}G`;
+    document.getElementById('p2GoldTxt').textContent = `${state.gold[2]}G`;
+    document.getElementById('p2Lbl').textContent = ui.mode === 'pvp' ? 'K2' : 'KI';
+
+    const pill = document.getElementById('turnPill');
+    pill.classList.toggle('p2', state.turn === 2);
+    if (state.gameOver) pill.textContent = state.winner === 1 ? 'K1 SIEGT' : 'K2 SIEGT';
+    else if (ui.aiBusy) pill.textContent = 'KI DENKT…';
+    else pill.textContent = ui.mode === 'pvp' ? `SPIELER ${state.turn}` : (state.turn === 1 ? 'DEIN ZUG' : 'KI ZUG');
+
+    renderKingGauge('k1Gauge', 1);
+    renderKingGauge('k2Gauge', 2);
+
+    const sel = ui.selectedId ? unitById(ui.selectedId) : null;
+    const sim = (sel && ui.armedAct && ui.armedAct.kind === 'atk') ? simulateAction(sel, ui.armedAct, false) : null;
+
+    // Board
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    const actMap = new Map();
+    if (sel && sel.team === state.turn && !ui.cmdMode) {
+      for (const a of ui.actions) actMap.set(`${a.toR},${a.toC}`, a);
+    }
+
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const sq = document.createElement('div');
+        sq.className = `sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+        if (isCtrl(r, c)) sq.classList.add('ctrl');
+        if (overloaded && isStormSq(r, c)) sq.classList.add('storm-zone');
+        if (state.lastMove) {
+          if (state.lastMove.fromR === r && state.lastMove.fromC === c) sq.classList.add('last-from');
+          if (state.lastMove.toR === r && state.lastMove.toC === c) sq.classList.add('last-to');
+        }
+
+        if (c === 0) {
+          const cr = document.createElement('span');
+          cr.className = 'sq-coord-r';
+          cr.textContent = String(8 - r);
+          sq.appendChild(cr);
+        }
+        if (r === 7 && !isCtrl(r, c)) {
+          const cf = document.createElement('span');
+          cf.className = 'sq-coord-f';
+          cf.textContent = FILES[c];
+          sq.appendChild(cf);
+        }
+
+        const key = `${r},${c}`;
+        const u = unitAt(r, c);
+        if (sel && sel.hp > 0 && sel.r === r && sel.c === c) {
+          sq.classList.add('selected');
+          if (sel.team === 2) sq.classList.add('p2');
+        }
+        if (ui.aiPreviewSq === key) sq.classList.add('ai-preview');
+
+        if (ui.cmdMode && ui.cmdTargetSq) {
+          const [hr, hc] = ui.cmdTargetSq.split(',').map(Number);
+          const inZone = ui.cmdMode === 'emp'
+            ? Math.max(Math.abs(r - hr), Math.abs(c - hc)) <= 1
+            : (r === hr && c === hc);
+          if (inZone) {
+            sq.classList.add('cmd-hover');
+            if (ui.cmdMode === 'emp') sq.classList.add('emp');
+          }
+        }
+
+        const act = actMap.get(key);
+        if (act) {
+          if (act.kind === 'move') {
+            sq.classList.add('move-dot');
+            const dot = document.createElement('span');
+            dot.className = 'dot';
+            sq.appendChild(dot);
+          } else if (act.kind === 'atk') {
+            sq.classList.add('atk-tgt');
+            if (act.ranged) sq.classList.add('ranged');
+            if (ui.armedAct && ui.armedAct.toR === r && ui.armedAct.toC === c) sq.classList.add('armed');
+          } else if (act.kind === 'heal') {
+            sq.classList.add('heal-tgt');
+            if (ui.armedAct && ui.armedAct.toR === r && ui.armedAct.toC === c) sq.classList.add('armed');
+          }
+        }
+
+        if (u) {
+          const wrap = document.createElement('div');
+          wrap.className = `piece-wrap p${u.team}`;
+          if (u.type === 'K' || u.type === 'Q') wrap.classList.add('float');
+          if (u.empStun > 0) wrap.classList.add('emp-stun');
+          if (u.type === 'K') {
+            const halo = document.createElement('div');
+            halo.className = 'king-halo';
+            if (u.team === 2) halo.classList.add('p2');
+            wrap.appendChild(halo);
+          }
+          wrap.insertAdjacentHTML('beforeend', mechSvg(u.type, u.team));
+
+          const bars = document.createElement('div');
+          bars.className = 'bars';
+          if (u.maxShield > 0) {
+            const sRow = document.createElement('div');
+            sRow.className = 'seg-row sh';
+            const shLoss = (sim && sim.targetId === u.id) ? sim.shToDef : ((sim && sel && sel.id === u.id) ? sim.shToAtt : 0);
+            for (let i = 0; i < u.maxShield; i++) {
+              const seg = document.createElement('div');
+              seg.className = 'seg';
+              if (i < u.shield) {
+                seg.classList.add('sh-on');
+                if (i >= u.shield - shLoss) seg.classList.add('blink-sh');
+              } else if (u.shCd > 0) {
+                seg.classList.add('sh-brk');
+              }
+              sRow.appendChild(seg);
+            }
+            bars.appendChild(sRow);
+          }
+          const hRow = document.createElement('div');
+          hRow.className = 'seg-row';
+          const hpLoss = (sim && sim.targetId === u.id) ? sim.hpToDef : ((sim && sel && sel.id === u.id) ? sim.hpToAtt : 0);
+          const ratio = u.hp / Math.max(1, u.maxHp);
+          for (let i = 0; i < u.maxHp; i++) {
+            const seg = document.createElement('div');
+            seg.className = 'seg';
+            if (i < u.hp) {
+              seg.classList.add(ratio <= 0.35 ? 'hp-low' : (ratio <= 0.65 ? 'hp-mid' : 'hp-hi'));
+              if (i >= u.hp - hpLoss) seg.classList.add('blink-dmg');
+            }
+            hRow.appendChild(seg);
+          }
+          bars.appendChild(hRow);
+          wrap.appendChild(bars);
+
+          const lvl = document.createElement('span');
+          lvl.className = 'lvl-stars';
+          if (u.level === 2) lvl.classList.add('l2');
+          if (u.level === 3) lvl.classList.add('l3');
+          lvl.textContent = u.level === 3 ? '★3' : (u.level === 2 ? '★2' : 'L1');
+          wrap.appendChild(lvl);
+
+          const badges = unitBadges(u);
+          if (badges.length) {
+            const tb = document.createElement('div');
+            tb.className = 'tech-badges';
+            for (const b of badges.slice(0, 2)) {
+              const sp = document.createElement('span');
+              sp.className = 't-b';
+              if (b.cls) sp.classList.add(b.cls);
+              sp.textContent = b.code;
+              tb.appendChild(sp);
+            }
+            wrap.appendChild(tb);
+          }
+
+          sq.appendChild(wrap);
+        }
+
+        sq.addEventListener('click', () => handleSquareClick(r, c));
+        board.appendChild(sq);
+      }
+    }
+
+    // Tabs & End-turn button
+    document.querySelectorAll('.d-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab));
+    document.getElementById('btnEndTurn').disabled = state.gameOver || ui.aiBusy || (ui.mode !== 'pvp' && state.turn === 2);
+
+    renderActionStrip(sel, sim);
+    renderDock(sel);
+    VFX.sync();
+  }
+
+  function renderActionStrip(sel, sim) {
+    const strip = document.getElementById('actionStrip');
+    const info = document.getElementById('stripInfo');
+    const btns = document.getElementById('stripBtns');
+    strip.className = 'action-strip';
+    btns.innerHTML = '';
+
+    // Commander Strike mode
+    if (ui.cmdMode) {
+      strip.classList.add('armed-cmd');
+      if (ui.cmdTargetSq) {
+        const [r, c] = ui.cmdTargetSq.split(',').map(Number);
+        const tgt = unitAt(r, c);
+        const validDrop = ui.cmdMode !== 'drop' || (tgt && tgt.team === state.turn);
+        info.innerHTML = ui.cmdMode === 'emp'
+          ? `<strong style="color:#e9d5ff">ORBITAL-EMP (${sqId(r,c)})</strong><div style="font-size:0.65rem;color:#cbd5e1">3×3: -2 Schild &amp; Stun</div>`
+          : (validDrop
+              ? `<strong style="color:#86efac">DROP auf ${DEFS[tgt.type].name} (${sqId(r,c)})</strong><div style="font-size:0.65rem;color:#cbd5e1">+2 HP, +2 Schild &amp; +1 XP</div>`
+              : `<strong style="color:#fca5a5">Verbündeten wählen!</strong><div style="font-size:0.65rem;color:#cbd5e1">Tippe auf eine eigene Figur.</div>`);
+        const cancel = document.createElement('button');
+        cancel.className = 'btn-cancel';
+        cancel.textContent = '✕';
+        cancel.onclick = () => { AudioFX.click(); ui.cmdMode = null; ui.cmdTargetSq = null; render(); };
+        btns.appendChild(cancel);
+        if (validDrop) {
+          const fire = document.createElement('button');
+          fire.className = ui.cmdMode === 'emp' ? 'btn-fire cmd' : 'btn-fire heal';
+          fire.textContent = ui.cmdMode === 'emp' ? 'ZÜNDEN!' : 'DROP!';
+          fire.onclick = executeArmedStrike;
+          btns.appendChild(fire);
+        }
+      } else {
+        info.innerHTML = ui.cmdMode === 'emp'
+          ? `<strong style="color:#e9d5ff">ORBITAL-EMP bereit</strong><div style="font-size:0.65rem;color:#cbd5e1">Tippe auf ein Feld für 3×3-Vorschau.</div>`
+          : `<strong style="color:#86efac">VERSORGUNGSDROP bereit</strong><div style="font-size:0.65rem;color:#cbd5e1">Tippe auf eine eigene Einheit.</div>`;
+        const cancel = document.createElement('button');
+        cancel.className = 'btn-cancel';
+        cancel.textContent = '✕';
+        cancel.onclick = () => { AudioFX.click(); ui.cmdMode = null; ui.cmdTargetSq = null; render(); };
+        btns.appendChild(cancel);
+      }
+      return;
+    }
+
+    // Armed attack preview
+    if (sel && ui.armedAct && ui.armedAct.kind === 'atk' && sim) {
+      const def = unitById(sim.targetId);
+      strip.classList.add('armed');
+      const dmgTxt = `${sim.shToDef > 0 ? `-${sim.shToDef}S ` : ''}${sim.hpToDef > 0 ? `-${sim.hpToDef}HP` : ''}${sim.shieldBroken ? ' BRUCH!' : ''}${sim.defKilled ? ' KILL!' : ''}`;
+      const subParts = [];
+      if (sim.phaseUsed) subParts.push('Phase');
+      if (sim.empApplied) subParts.push('EMP');
+      if (sim.pushCollision) subParts.push('Ram+1');
+      else if (sim.pushDest) subParts.push('Stoß');
+      subParts.push(sim.counterTriggers ? `Konter ${sim.shToAtt>0?`-${sim.shToAtt}S`:`-${sim.hpToAtt}HP`}` : 'Kein Konter');
+      if (sim.mineDmg > 0) subParts.push('Mine -1HP!');
+      info.innerHTML = `<strong style="color:#fde68a">${DEFS[sel.type].name} → ${def ? DEFS[def.type].name : ''}: <span style="color:#fda4af">${dmgTxt}</span></strong>
+        <div style="font-size:0.64rem;color:#e2e8f0">${subParts.join(' · ')}</div>`;
+      const cancel = document.createElement('button');
+      cancel.className = 'btn-cancel';
+      cancel.textContent = '✕';
+      cancel.onclick = () => { AudioFX.click(); ui.armedAct = null; render(); };
+      const fire = document.createElement('button');
+      fire.className = 'btn-fire';
+      fire.textContent = 'FEUER!';
+      fire.onclick = executeArmedAction;
+      btns.appendChild(cancel);
+      btns.appendChild(fire);
+      return;
+    }
+
+    // Armed heal preview
+    if (sel && ui.armedAct && ui.armedAct.kind === 'heal') {
+      const def = unitById(ui.armedAct.targetId);
+      strip.classList.add('armed-heal');
+      info.innerHTML = `<strong style="color:#86efac">Reparatur → ${def ? DEFS[def.type].name : ''} (+1 HP)</strong>
+        <div style="font-size:0.64rem;color:#cbd5e1">Nochmal tippen oder bestätigen.</div>`;
+      const cancel = document.createElement('button');
+      cancel.className = 'btn-cancel';
+      cancel.textContent = '✕';
+      cancel.onclick = () => { AudioFX.click(); ui.armedAct = null; render(); };
+      const fire = document.createElement('button');
+      fire.className = 'btn-fire heal';
+      fire.textContent = 'HEILEN!';
+      fire.onclick = executeArmedAction;
+      btns.appendChild(cancel);
+      btns.appendChild(fire);
+      return;
+    }
+
+    // Default idle strip
+    if (sel && sel.hp > 0) {
+      info.innerHTML = `<strong style="color:${sel.team===1?'#38bdf8':'#ff476f'}">${DEFS[sel.type].name} (${sqId(sel.r,sel.c)})</strong>
+        <div style="font-size:0.65rem;color:var(--muted)">${sel.team===state.turn ? 'Punkt = Zug · Gegner antippen = Vorschau' : 'Gegnerische Figur (nur Ansicht)'}</div>`;
+    } else {
+      info.innerHTML = `<strong style="color:#fde68a">Kontrollfelder d4/e4/d5/e5</strong>
+        <div style="font-size:0.65rem;color:var(--muted)">+10G &amp; +1 XP am Zugende · Wähle einen Mech.</div>`;
+    }
+  }
+
+  function renderDock(sel) {
+    const body = document.getElementById('dockBody');
+    body.innerHTML = '';
+    const t = state.turn;
+    const allowTurn = !state.gameOver && !ui.aiBusy && (ui.mode === 'pvp' || t === 1);
+
+    if (ui.tab === 'mech') {
+      if (!sel || sel.hp <= 0) {
+        body.innerHTML = `<div style="padding:14px 10px;text-align:center;color:var(--muted);font-size:0.78rem">
+          Tippe einen deiner Mechs auf dem Brett an, um Werte, Level &amp; Einzel-Upgrades zu sehen.
+        </div>`;
+        return;
+      }
+      const d = DEFS[sel.type];
+      const canAct = sel.team === t && allowTurn;
+      const meleeD = unitDmg(sel, false);
+      const rangedD = (d.ranged || (sel.type === 'R' && hasTech(sel.team, 'r_art'))) ? unitDmg(sel, true) : null;
+      const nextXp = sel.level === 1 ? 3 : 7;
+      const xpPct = sel.level >= 3 ? 100 : Math.min(100, (sel.xp / nextXp) * 100);
+      const badges = unitBadges(sel).map(b => `<span class="t-b${b.cls ? ' ' + b.cls : ''}" style="font-size:0.55rem;padding:2px 4px">${b.code}</span>`).join('');
+
+      const hero = document.createElement('div');
+      hero.className = 'hero-row';
+      hero.innerHTML = `
+        <div class="hero-ico">${mechSvg(sel.type, sel.team)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <strong style="font-size:0.86rem">${sel.team===1?'K1':'K2'} ${d.name} <span style="color:var(--muted);font-size:0.7rem">${sqId(sel.r,sel.c)}</span></strong>
+            <span class="lvl-stars${sel.level===2?' l2':(sel.level===3?' l3':'')}" style="position:static;font-size:0.58rem;padding:2px 5px">L${sel.level}</span>
+          </div>
+          <div style="font-size:0.68rem;color:#cbd5e1;margin-top:2px">
+            <span style="color:#4ade80;font-weight:800">HP ${sel.hp}/${sel.maxHp}</span> ·
+            <span style="color:#38bdf8;font-weight:800">S ${sel.shield}/${sel.maxShield}</span> ·
+            DMG ${rangedD !== null ? `${meleeD}/${rangedD}` : meleeD}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+            <span style="font-size:0.6rem;color:#fde68a;font-weight:800">${sel.level>=3?'MAX':`XP ${sel.xp}/${nextXp}`}</span>
+            <div style="flex:1;height:4px;background:#1e293b;border-radius:4px;overflow:hidden"><div style="height:100%;background:var(--gold);width:${xpPct}%"></div></div>
+            ${badges}
+          </div>
+        </div>`;
+      body.appendChild(hero);
+
+      const grid = document.createElement('div');
+      grid.className = 'up-grid';
+      const ups = [
+        { id: 'repair', label: '+1 HP',     cost: 20, ok: canAct && sel.hp < sel.maxHp && state.gold[sel.team] >= 20 },
+        { id: 'shield', label: '+1 Max-S',  cost: 25, ok: canAct && sel.maxShield < 6 && state.gold[sel.team] >= 25 },
+        { id: 'dmg',    label: '+1 DMG',    cost: 35, ok: canAct && sel.dmgBonus < 2 && state.gold[sel.team] >= 35 },
+        { id: 'xp',     label: '+2 XP',     cost: 30, ok: canAct && sel.level < 3 && state.gold[sel.team] >= 30 },
+      ];
+      for (const up of ups) {
+        const b = document.createElement('button');
+        b.className = 'up-btn';
+        b.disabled = !up.ok;
+        b.innerHTML = `<span>${up.label}</span><span class="cost">${up.cost}G</span>`;
+        b.onclick = () => buyUnitUpgrade(sel, up.id);
+        grid.appendChild(b);
+      }
+      body.appendChild(grid);
+
+      const techShortcut = document.createElement('button');
+      techShortcut.style.cssText = 'padding:8px 10px;font-size:0.7rem;font-weight:800;border-color:rgba(0,212,255,0.45);color:#bae6fd;background:var(--p1-soft);';
+      techShortcut.textContent = `→ ${d.name.toUpperCase()}-TECHS ANZEIGEN (${classTechCount(t, sel.type)}/3)`;
+      techShortcut.onclick = () => { AudioFX.click(); ui.techTab = sel.type; ui.tab = 'tech'; render(); };
+      body.appendChild(techShortcut);
+    }
+
+    else if (ui.tab === 'tech') {
+      const topRow = document.createElement('div');
+      topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:0.65rem;font-weight:800;color:var(--muted)';
+      const esc = classTechCount(t, ui.techTab) * 25;
+      topRow.innerHTML = `<span>KLASSEN-TECHS: ${DEFS[ui.techTab].name.toUpperCase()}</span><span style="color:var(--gold)">Aufschlag +${esc}G</span>`;
+      body.appendChild(topRow);
+
+      const tabs = document.createElement('div');
+      tabs.className = 'cls-tabs';
+      for (const cls of CLASS_ORDER) {
+        const b = document.createElement('button');
+        b.className = 'cls-tab';
+        if (ui.techTab === cls) b.classList.add('active');
+        b.innerHTML = `<span>${DEFS[cls].short}</span><span style="font-size:0.52rem;color:#fde68a">${classTechCount(t, cls)}/3</span>`;
+        b.onclick = () => { AudioFX.click(); ui.techTab = cls; renderDock(sel); };
+        tabs.appendChild(b);
+      }
+      body.appendChild(tabs);
+
+      for (const tech of TECHS[ui.techTab]) {
+        const owned = state.techs[t].has(tech.id);
+        const cost = techCost(t, ui.techTab, tech.cost);
+        const card = document.createElement('div');
+        card.className = 'tech-card';
+        if (owned) card.classList.add('owned');
+        card.innerHTML = `
+          <div style="min-width:0;flex:1">
+            <div style="font-size:0.78rem;font-weight:900">[${tech.code}] ${tech.name}</div>
+            <div style="font-size:0.67rem;color:#94a3b8;line-height:1.3;margin-top:1px">${tech.desc}</div>
+          </div>`;
+        if (owned) {
+          const ok = document.createElement('span');
+          ok.style.cssText = 'font-size:0.66rem;font-weight:900;color:#7dd3fc;flex-shrink:0';
+          ok.textContent = 'AKTIV';
+          card.appendChild(ok);
+        } else {
+          const b = document.createElement('button');
+          b.className = 'tech-buy';
+          b.textContent = `${cost}G`;
+          b.disabled = !allowTurn || state.gold[t] < cost;
+          b.onclick = () => { if (buyTech(t, ui.techTab, tech.id)) render(); };
+          card.appendChild(b);
+        }
+        body.appendChild(card);
+      }
+    }
+
+    else if (ui.tab === 'strike') {
+      const sGrid = document.createElement('div');
+      sGrid.className = 'strike-grid';
+      const strikes = [
+        { id: 'emp',  title: 'ORBITAL-EMP', sub: '3×3: -2S & Stun', cost: 45, cd: state.cmdCd[t].emp },
+        { id: 'drop', title: 'SUPPLY-DROP', sub: '+2HP +2S +1XP',   cost: 40, cd: state.cmdCd[t].drop },
+      ];
+      for (const s of strikes) {
+        const b = document.createElement('button');
+        b.className = 'strike-btn';
+        if (ui.cmdMode === s.id) b.classList.add('active-cmd');
+        b.disabled = !allowTurn || s.cd > 0 || state.gold[t] < s.cost;
+        b.innerHTML = `<div style="display:flex;justify-content:space-between;width:100%;font-size:0.72rem;font-weight:900">
+            <span>${s.title}</span><span style="color:#fde68a">${s.cd>0?`CD ${s.cd}`:`${s.cost}G`}</span>
+          </div><div style="font-size:0.63rem;color:#94a3b8">${s.sub}</div>`;
+        b.onclick = () => {
+          AudioFX.click();
+          ui.armedAct = null;
+          ui.cmdMode = ui.cmdMode === s.id ? null : s.id;
+          ui.cmdTargetSq = null;
+          render();
+        };
+        sGrid.appendChild(b);
+      }
+      body.appendChild(sGrid);
+
+      const qRow = document.createElement('div');
+      qRow.className = 'quick-row';
+      const qBtns = [
+        { label: 'SFX',   on: AudioFX.sfx, fn: () => { AudioFX.unlock(); AudioFX.sfx = !AudioFX.sfx; render(); } },
+        { label: 'AMB',   on: AudioFX.amb, fn: () => { AudioFX.unlock(); AudioFX.amb = !AudioFX.amb; AudioFX.syncAmb(); render(); } },
+        { label: ARENA_NAMES[ui.arena].slice(0,5), on: false, fn: () => {
+          AudioFX.click();
+          ui.arena = ARENAS[(ARENAS.indexOf(ui.arena) + 1) % ARENAS.length];
+          document.body.dataset.arena = ui.arena;
+          document.querySelectorAll('#arenaGroup button').forEach(x => x.classList.toggle('on', x.dataset.arena === ui.arena));
+          render();
+        }},
+        { label: 'REGELN', on: false, fn: () => { AudioFX.click(); document.getElementById('rulesOverlay').classList.remove('hidden'); } },
+        { label: 'MENÜ',   on: false, fn: () => {
+          AudioFX.click(); matchSeq++; ui.aiBusy = false;
+          document.getElementById('endOverlay').classList.add('hidden');
+          document.getElementById('titleOverlay').classList.remove('hidden');
+        }},
+      ];
+      for (const qb of qBtns) {
+        const b = document.createElement('button');
+        b.textContent = qb.label;
+        if (qb.on) b.classList.add('on');
+        b.onclick = qb.fn;
+        qRow.appendChild(b);
+      }
+      body.appendChild(qRow);
+
+      const logEl = document.createElement('div');
+      logEl.className = 'log-list';
+      logEl.innerHTML = state.log.slice(0, 20).map(item =>
+        `<div style="color:${item.color}"><span style="color:#64748b">[R${item.rd}]</span> ${item.text}</div>`
+      ).join('');
+      body.appendChild(logEl);
+    }
+  }
+
+  /* =========================================================
+   * 11. TOUCH INPUT HANDLING (TAP-TO-PREVIEW)
+   * ======================================================= */
+  function handleSquareClick(r, c) {
+    AudioFX.unlock();
+    if (!state || state.gameOver || ui.aiBusy) return;
+    if (ui.mode !== 'pvp' && state.turn === 2) return;
+
+    const key = `${r},${c}`;
+
+    // Commander Strike mode: 1st tap previews zone, 2nd tap fires
+    if (ui.cmdMode) {
+      if (ui.cmdTargetSq === key) {
+        executeArmedStrike();
+      } else {
+        AudioFX.click();
+        ui.cmdTargetSq = key;
+        render();
+      }
+      return;
+    }
+
+    const sel = ui.selectedId ? unitById(ui.selectedId) : null;
+    if (sel && sel.hp > 0 && sel.team === state.turn) {
+      const act = ui.actions.find(a => a.toR === r && a.toC === c);
+      if (act) {
+        if (act.kind === 'move') {
+          ui.armedAct = null;
+          state.lastMove = { fromR: sel.r, fromC: sel.c, toR: r, toC: c };
+          sel.r = r;
+          sel.c = c;
+          AudioFX.step();
+          if (sel.type === 'N' && hasTech(sel.team, 'n_shock')) applyKnightShockwave(sel);
+          if (tryPromote(sel, false)) { render(); return; }
+          endTurn();
+          return;
+        }
+        // Attack / Heal: 1st tap arms preview, 2nd tap fires
+        if (ui.armedAct && ui.armedAct.toR === r && ui.armedAct.toC === c) {
+          executeArmedAction();
+        } else {
+          AudioFX.click();
+          ui.armedAct = act;
+          render();
+        }
+        return;
+      }
+    }
+
+    // Otherwise select/deselect unit
+    ui.armedAct = null;
+    const u = unitAt(r, c);
+    if (u) {
+      AudioFX.click();
+      ui.selectedId = u.id;
+      ui.techTab = u.type;
+      ui.actions = u.team === state.turn ? getValidActions(u) : [];
+      if (ui.tab === 'strike') ui.tab = 'mech';
+    } else {
+      ui.selectedId = null;
+      ui.actions = [];
+    }
+    render();
+  }
+
+  /* =========================================================
+   * 12. UI BINDINGS & SAFETY
+   * ======================================================= */
+  document.querySelectorAll('.d-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      AudioFX.unlock(); AudioFX.click();
+      ui.tab = btn.dataset.tab;
+      render();
+    });
+  });
+
+  document.getElementById('btnEndTurn').addEventListener('click', () => {
+    AudioFX.unlock(); AudioFX.click();
+    endTurn();
+  });
+
+  document.getElementById('btnMenuTop').addEventListener('click', () => {
+    AudioFX.unlock(); AudioFX.click();
+    matchSeq++;
+    ui.aiBusy = false;
+    document.getElementById('endOverlay').classList.add('hidden');
+    document.getElementById('titleOverlay').classList.remove('hidden');
+  });
+
+  document.querySelectorAll('.mode-card').forEach(btn => {
+    btn.addEventListener('click', () => {
+      AudioFX.unlock(); AudioFX.click();
+      ui.mode = btn.dataset.mode;
+      document.querySelectorAll('.mode-card').forEach(x => x.classList.toggle('sel', x === btn));
+      document.getElementById('diffGroup').style.opacity = ui.mode === 'pvp' ? '0.35' : '1';
+    });
+  });
+
+  document.querySelectorAll('#diffGroup button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      AudioFX.unlock(); AudioFX.click();
+      ui.diff = btn.dataset.diff;
+      document.querySelectorAll('#diffGroup button').forEach(x => x.classList.toggle('on', x === btn));
+    });
+  });
+
+  document.querySelectorAll('#arenaGroup button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      AudioFX.unlock(); AudioFX.click();
+      ui.arena = btn.dataset.arena;
+      document.body.dataset.arena = ui.arena;
+      document.querySelectorAll('#arenaGroup button').forEach(x => x.classList.toggle('on', x === btn));
+    });
+  });
+
+  document.getElementById('btnStartGame').addEventListener('click', () => {
+    AudioFX.unlock(); AudioFX.click();
+    document.getElementById('titleOverlay').classList.add('hidden');
+    startNewMatch();
+    VFX.init();
+  });
+
+  document.getElementById('btnCloseRules').addEventListener('click', () => {
+    AudioFX.click();
+    document.getElementById('rulesOverlay').classList.add('hidden');
+  });
+
+  document.getElementById('btnRematch').addEventListener('click', () => {
+    AudioFX.unlock(); AudioFX.click();
+    startNewMatch();
+  });
+  document.getElementById('btnViewBoard').addEventListener('click', () => {
+    document.getElementById('endOverlay').classList.add('hidden');
+  });
+  document.getElementById('btnEndMenu').addEventListener('click', () => {
+    matchSeq++;
+    ui.aiBusy = false;
+    document.getElementById('endOverlay').classList.add('hidden');
+    document.getElementById('titleOverlay').classList.remove('hidden');
+  });
+
+  function showErrorToast(msg) {
+    let el = document.getElementById('errToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'errToast';
+      el.className = 'err-toast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(showErrorToast._t);
+    showErrorToast._t = setTimeout(() => el.classList.add('hidden'), 4500);
+  }
+  window.addEventListener('error', (e) => showErrorToast('Fehler: ' + (e.message || 'Unbekannt')));
+  window.addEventListener('unhandledrejection', () => showErrorToast('Systemfehler abgefangen.'));
+
+  startNewMatch();
+  VFX.init();
+})();
+</script>
+</body>
+</html>
